@@ -40,7 +40,7 @@ cd ~/serveur && git pull && sudo bash dashboard/reseau.sh
 
 ### Améliorations du tableau de bord
 
-Services (démarrer, arrêter, journal), processus, IA (modèles Ollama), commandes favorites, système (redémarrer/veille/éteindre, mode éco, mises à jour, alertes sur le téléphone avec l'appli ntfy), historique 24 h / 7 jours, consommation et coût, appli pour téléphone, bureau à distance avec Firefox.
+Services (démarrer, arrêter, journal), processus, IA (modèles Ollama), commandes favorites, système (redémarrer/veille/éteindre, mode éco, mises à jour, alertes sur le téléphone avec l'appli ntfy), historique 24 h / 7 jours, consommation et coût, appli pour téléphone, bureau à distance avec Firefox, sauvegarde chaque nuit (mots de passe, Anna, réglages) dans `/srv/sauvegardes`.
 
 ```bash
 cd ~/serveur && git pull && sudo bash dashboard/ameliorations.sh

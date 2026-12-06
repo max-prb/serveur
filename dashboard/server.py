@@ -15,6 +15,7 @@ BUREAU = ("127.0.0.1", int(os.environ.get("HL_BUREAU_PORT", "6080")))
 OLLAMA = os.environ.get("HL_OLLAMA", "http://127.0.0.1:11434")
 NTFY = os.environ.get("HL_NTFY", "https://ntfy.sh")
 ADMIN = shlex.split(os.environ.get("HL_ADMIN", "sudo -n /opt/homelab/dashboard/admin.sh"))  # actions root, voir admin.sh
+SAUVEGARDES = Path(os.environ.get("HL_SAUVEGARDES", "/srv/sauvegardes"))
 CONF = Path(os.environ.get("HL_CONF", Path.home() / ".config/homelab"))
 CONF.mkdir(parents=True, exist_ok=True)
 
@@ -80,7 +81,9 @@ def sauver_reglages(maj):
     r = reglages()
     with _verrou_reglages:
         r.update(maj)
-        (CONF / "reglages.json").write_text(json.dumps(r, ensure_ascii=False, indent=1))
+        tmp = CONF / "reglages.json.tmp"  # écrit à côté puis renommé : une coupure de courant ne laisse pas un fichier à moitié écrit
+        tmp.write_text(json.dumps(r, ensure_ascii=False, indent=1))
+        tmp.replace(CONF / "reglages.json")
     return r
 
 
@@ -238,10 +241,18 @@ def alertes(s, etats):
             a.append((f"gpu{i}", f"{g['name']} à {g['temp']:.0f} °C"))
     if s["disk"]["used"] / s["disk"]["total"] >= 0.9:
         a.append(("disque", f"SSD rempli à {100 * s['disk']['used'] / s['disk']['total']:.0f} %"))
+    if (age := age_sauvegarde()) is not None and age > 2 * 86400:
+        a.append(("sauvegarde", f"Pas de sauvegarde depuis {age // 86400} jours"))
     for e in etats:
         if e["etat"] == "failed":
             a.append(("svc-" + e["id"], f"Le service « {e['nom']} » est en panne"))
     return a
+
+
+def age_sauvegarde():
+    """Secondes depuis la dernière sauvegarde (None si les sauvegardes ne sont pas installées)."""
+    fichiers = list(SAUVEGARDES.glob("*.tar.gz")) if SAUVEGARDES.is_dir() else []
+    return int(time.time() - max(f.stat().st_mtime for f in fichiers)) if fichiers else None
 
 
 def surveiller():
@@ -292,7 +303,8 @@ def systeme():
             "maj_en_cours": run(["systemctl", "is-active", "homelab-maj"]).strip() == "active",
             "redemarrage": Path("/run/reboot-required").exists(),
             "journal_maj": admin("maj-journal").stdout[-4000:],
-            "ntfy": f"{NTFY}/{r['ntfy']}", "prix_kwh": r["prix_kwh"], "kwh_jour": kwh_jour()}
+            "ntfy": f"{NTFY}/{r['ntfy']}", "prix_kwh": r["prix_kwh"], "kwh_jour": kwh_jour(),
+            "sauvegarde": age_sauvegarde()}
 
 
 # ---------- IA (Ollama) ----------
@@ -536,18 +548,29 @@ PUBLICS = {"/manifest.webmanifest": "application/manifest+json", "/sw.js": "text
            "/icon-192.png": "image/png", "/icon-512.png": "image/png"}
 
 
+_verrou_login = threading.Lock()  # un seul essai de mot de passe à la fois, même en parallèle
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    def meme_origine(self):
+        """Refuse les requêtes envoyées par une autre page, y compris les autres applis du serveur (autre port)."""
+        o = self.headers.get("Origin")
+        return o is None or urlsplit(o).netloc in (self.headers.get("Host"), self.headers.get("X-Forwarded-Host"))
+
     def logged_in(self):
         cookies = dict(c.strip().split("=", 1) for c in self.headers.get("Cookie", "").split(";") if "=" in c)
-        return hmac.compare_digest(cookies.get("hl", ""), TOKEN)
+        return hmac.compare_digest(cookies.get("hl", "").encode(), TOKEN.encode())
 
     def send(self, code, body=b"", ctype="text/html; charset=utf-8", headers=()):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "SAMEORIGIN")
+        self.send_header("Referrer-Policy", "same-origin")
         for k, v in headers:
             self.send_header(k, v)
         self.end_headers()
@@ -557,14 +580,22 @@ class Handler(BaseHTTPRequestHandler):
         self.send(code, json.dumps(data, ensure_ascii=False).encode(), "application/json; charset=utf-8")
 
     def do_POST(self):
-        body = self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 1 << 20))
+        try:
+            body = self.rfile.read(max(0, min(int(self.headers.get("Content-Length", 0)), 1 << 20)))
+        except ValueError:
+            return self.send(400)
+        if not self.meme_origine():
+            return self.send(403)
         if self.path == "/login":
-            form = parse_qs(body.decode())
-            if hmac.compare_digest(form.get("password", [""])[0].encode(), PASSWORD.encode()):
-                cookie = f"hl={TOKEN}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000"
-                return self.send(303, headers=[("Location", "/"), ("Set-Cookie", cookie)])
-            time.sleep(1)  # ralentit les essais au hasard
+            form = parse_qs(body.decode(errors="replace"))
+            with _verrou_login:
+                if hmac.compare_digest(form.get("password", [""])[0].encode(), PASSWORD.encode()):
+                    cookie = f"hl={TOKEN}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000"
+                    return self.send(303, headers=[("Location", "/"), ("Set-Cookie", cookie)])
+                time.sleep(1)  # au plus un essai raté par seconde : deviner le mot de passe devient très long
             return self.send(303, headers=[("Location", "/login?erreur")])
+        if self.path == "/logout":
+            return self.send(303, headers=[("Location", "/login"), ("Set-Cookie", "hl=; Path=/; Max-Age=0")])
         if not self.logged_in():
             return self.send(401)
         # Les formulaires d'un autre site ne peuvent pas envoyer du JSON : protection en plus du cookie SameSite
@@ -593,12 +624,17 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(204 if self.logged_in() else 401)
         if not self.logged_in():
             return self.send(303, headers=[("Location", "/login")])
+        if self.headers.get("Upgrade") and not self.meme_origine():
+            return self.send(403)  # websocket du terminal ouvert depuis une autre page
         if chemin.startswith("/term/"):
             return self.proxy(TTYD, self.path)
         if chemin.startswith("/bureau/"):
             return self.proxy(BUREAU, self.path.removeprefix("/bureau"))
         if chemin in GET_ROUTES:
-            return self.json(GET_ROUTES[chemin](self))
+            try:
+                return self.json(GET_ROUTES[chemin](self))
+            except Exception as e:  # une mesure qui plante ne doit pas laisser la page sans réponse
+                return self.json({"erreur": str(e)}, 500)
         if chemin in ("/", "/index.html"):
             return self.send(200, (HERE / "index.html").read_bytes())
         self.send(404)
@@ -658,6 +694,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def post_maj(self, d):
         r = admin("maj")
+        self.json({"ok": r.returncode == 0, "sortie": r.stderr[-2000:]})
+
+    def post_sauvegarde(self, d):
+        r = admin("sauvegarde")
         self.json({"ok": r.returncode == 0, "sortie": r.stderr[-2000:]})
 
     def post_reglages(self, d):
@@ -730,6 +770,7 @@ GET_ROUTES = {
 POST_ROUTES = {
     "/api/wifi": Handler.post_wifi, "/api/service": Handler.post_service, "/api/journal": Handler.post_journal,
     "/api/alimentation": Handler.post_alimentation, "/api/eco": Handler.post_eco, "/api/maj": Handler.post_maj,
+    "/api/sauvegarde": Handler.post_sauvegarde,
     "/api/reglages": Handler.post_reglages, "/api/commande": Handler.post_commande, "/api/tuer": Handler.post_tuer,
     "/api/ia": Handler.post_ia, "/api/alerte-test": Handler.post_alerte_test,
 }

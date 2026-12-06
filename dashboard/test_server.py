@@ -129,6 +129,24 @@ class T(unittest.TestCase):
     def test_post_exige_json(self):
         self.assertEqual(self.post("/api/commande", {"commande": "true"}, ctype="text/plain")[0], 415)
 
+    def test_autre_origine_refusee(self):
+        h = {"Content-Type": "application/json", "Cookie": self.cookie, "Origin": "https://homelab:8920"}
+        req = urllib.request.Request(f"http://127.0.0.1:{PORT}/api/commande", data=b'{"commande":"true"}', headers=h)
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(req)
+        self.assertEqual(e.exception.code, 403)
+        h["Origin"] = f"http://127.0.0.1:{PORT}"  # même page : accepté
+        self.assertEqual(urllib.request.urlopen(urllib.request.Request(req.full_url, data=req.data, headers=h)).status, 200)
+        c = socket.create_connection(("127.0.0.1", PORT))
+        c.sendall(f"GET /term/ws HTTP/1.1\r\nHost: x\r\nOrigin: http://evil\r\nUpgrade: websocket\r\n"
+                  f"Connection: Upgrade\r\nCookie: {self.cookie}\r\n\r\n".encode())
+        self.assertIn(b"403", c.recv(4096)); c.close()
+
+    def test_longueur_negative(self):
+        c = socket.create_connection(("127.0.0.1", PORT)); c.settimeout(3)
+        c.sendall(b"POST /login HTTP/1.1\r\nHost: x\r\nContent-Length: -1\r\n\r\n")
+        self.assertTrue(c.recv(4096).startswith(b"HTTP/1.0 303")); c.close()
+
     def test_commande(self):
         code, r = self.post("/api/commande", {"commande": "echo salut; exit 3"})
         self.assertEqual((code, r["sortie"], r["code"]), (200, "salut\n", 3))

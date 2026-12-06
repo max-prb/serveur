@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Sauvegarde quotidienne de ce qui ne se retélécharge pas : mots de passe (Vaultwarden), mémoire et réglages d'Anna,
+# réglages du serveur et des applis. Les films, la musique et les photos n'y sont pas (trop gros : ce sera le rôle du NAS).
+# Lancé chaque nuit par homelab-sauvegarde.timer ; à la main : sudo bash /opt/homelab/dashboard/sauvegarde.sh
+# Les 14 dernières sont gardées dans /srv/sauvegardes (même disque : protège des erreurs, pas d'une panne du SSD).
+set -euo pipefail
+HOME_DIR="${1:?usage : sauvegarde.sh DOSSIER_PERSO}"
+DEST=/srv/sauvegardes
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+umask 077  # contient des secrets : lisible seulement par root
+
+# Bases SQLite copiées proprement même si l'appli tourne (une simple copie pourrait être corrompue)
+base() { [ -f "$1" ] && mkdir -p "$TMP/$(dirname "$2")" && python3 -c 'import sqlite3,sys; s=sqlite3.connect(sys.argv[1]); d=sqlite3.connect(sys.argv[2]); s.backup(d); d.close()' "$1" "$TMP/$2"; true; }
+copie() { [ -e "$1" ] && mkdir -p "$TMP/$(dirname "$2")" && cp -a "$1" "$TMP/$2"; true; }
+
+A=/opt/homelab/apps
+base "$A/vaultwarden/data/db.sqlite3" vaultwarden/db.sqlite3
+for f in rsa_key.pem rsa_key.pub.pem config.json attachments sends; do copie "$A/vaultwarden/data/$f" "vaultwarden/$f"; done
+base "$A/navidrome/data/navidrome.db" navidrome/navidrome.db
+copie "$A/adguard/conf" adguard/conf
+for f in "$A"/*/.env; do copie "$f" "apps/$(basename "$(dirname "$f")").env"; done
+
+base "$HOME_DIR/anna/historique.db" anna/historique.db
+for f in config.json avatars voix/clones animations; do copie "$HOME_DIR/anna/$f" "anna/$f"; done
+
+copie /etc/homelab serveur/etc-homelab
+copie "$HOME_DIR/.config/homelab/reglages.json" serveur/reglages.json
+
+mkdir -p "$DEST"; chmod 755 "$DEST"  # le tableau de bord voit la date de la dernière ; les fichiers restent à root seul
+tar -czf "$DEST/.en-cours.tar.gz" -C "$TMP" .
+mv "$DEST/.en-cours.tar.gz" "$DEST/$(date +%F).tar.gz"
+ls -1t "$DEST"/*.tar.gz | tail -n +15 | xargs -r rm --
+echo "Sauvegarde : $DEST/$(date +%F).tar.gz ($(du -h "$DEST/$(date +%F).tar.gz" | cut -f1))"

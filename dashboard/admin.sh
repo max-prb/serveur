@@ -48,6 +48,8 @@ case "${1:-}" in
     systemctl is-active -q homelab-maj && non "mise à jour déjà en cours"
     systemd-run --unit=homelab-maj --collect bash -c \
       'apt-get update && DEBIAN_FRONTEND=noninteractive apt-get -y -o Dpkg::Options::=--force-confold full-upgrade && apt-get -y autoremove && snap refresh && echo "Mise à jour terminée."' ;;
+  sauvegarde)
+    systemctl start --no-block homelab-sauvegarde ;;
   maj-journal)
     journalctl -u homelab-maj -n 30 --no-pager -o cat 2>/dev/null || true ;;
   tuer)

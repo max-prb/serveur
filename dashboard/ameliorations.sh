@@ -16,7 +16,7 @@ DEBIAN_FRONTEND=noninteractive apt-get -y install tigervnc-standalone-server nov
 
 echo "==> Fichiers du tableau de bord"
 mkdir -p "$DEST"
-cp "$SRC"/{server.py,index.html,login.html,launch.sh,admin.sh,bureau.sh,firefox-auto.sh,manifest.webmanifest,sw.js,icon-192.png,icon-512.png} "$DEST/"
+cp "$SRC"/{server.py,index.html,login.html,launch.sh,admin.sh,bureau.sh,sauvegarde.sh,firefox-auto.sh,manifest.webmanifest,sw.js,icon-192.png,icon-512.png} "$DEST/"
 # admin.sh tourne en root : seul root doit pouvoir le modifier
 chown -R root:root "$DEST"; chmod 755 "$DEST" "$DEST"/*.sh
 
@@ -66,6 +66,26 @@ RestartSec=5
 [Install]
 WantedBy=multi-user.target
 UNIT
+echo "==> Sauvegarde chaque nuit (mots de passe, Anna, réglages) dans /srv/sauvegardes"
+cat > /etc/systemd/system/homelab-sauvegarde.service <<UNIT
+[Unit]
+Description=Sauvegarde du serveur
+
+[Service]
+Type=oneshot
+ExecStart=$DEST/sauvegarde.sh $HOME_DIR
+UNIT
+cat > /etc/systemd/system/homelab-sauvegarde.timer <<UNIT
+[Unit]
+Description=Sauvegarde du serveur chaque nuit
+
+[Timer]
+OnCalendar=*-*-* 04:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
 # Firefox au démarrage d'une session : tableau de bord sur l'écran, Firefox à part sur le bureau à distance
 sudo -u "$USER_NAME" mkdir -p "$HOME_DIR/.config/autostart"
 cat > "$HOME_DIR/.config/autostart/tableau-de-bord.desktop" <<DESK
@@ -77,7 +97,8 @@ DESK
 chown "$USER_NAME:" "$HOME_DIR/.config/autostart/tableau-de-bord.desktop"
 
 systemctl daemon-reload
-systemctl enable --now homelab-eco homelab-bureau
+systemctl enable --now homelab-eco homelab-bureau homelab-sauvegarde.timer
+systemctl start homelab-sauvegarde || echo "  Première sauvegarde ratée : sudo journalctl -u homelab-sauvegarde"
 systemctl restart homelab-dashboard homelab-bureau
 sleep 4
 

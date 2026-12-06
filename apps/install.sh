@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Applications du serveur : AdGuard Home (pubs), ComfyUI (images IA), Jellyfin (films), Immich (photos),
-# Vaultwarden (mots de passe). Accès https depuis tes appareils Tailscale ; rien n'est ouvert sur le réseau de la maison.
+# Applications du serveur : AdGuard Home (pubs), ComfyUI (images IA), Jellyfin (films), Navidrome (musique),
+# Immich (photos), Vaultwarden (mots de passe). Accès https depuis tes appareils Tailscale ; rien n'est ouvert sur le réseau de la maison.
 # Usage : sudo bash apps/install.sh                   toutes
-#         sudo bash apps/install.sh jellyfin immich   seulement celles-là (adguard comfyui jellyfin immich vaultwarden)
+#         sudo bash apps/install.sh jellyfin immich   seulement celles-là (adguard comfyui jellyfin navidrome immich vaultwarden)
 #         sudo bash apps/install.sh fermer-inscriptions   Vaultwarden : plus de nouveaux comptes (après avoir créé le tien)
 set -euo pipefail
 [ "$(id -u)" -eq 0 ] || { echo "Lance avec : sudo bash apps/install.sh"; exit 1; }
@@ -19,7 +19,7 @@ if [ "${1:-}" = fermer-inscriptions ]; then
   echo "Vaultwarden : inscriptions fermées."; exit 0
 fi
 
-CHOIX=" ${*:-adguard comfyui jellyfin immich vaultwarden} "
+CHOIX=" ${*:-adguard comfyui jellyfin navidrome immich vaultwarden} "
 veut() { [[ $CHOIX == *" $1 "* ]]; }
 DNS=$(tailscale status --json | python3 -c "import json,sys; print(json.load(sys.stdin)['Self']['DNSName'].rstrip('.'))")
 gpu() { nvidia-smi --query-gpu=name,uuid --format=csv,noheader | grep -i "$1" | head -1 | cut -d, -f2 | xargs || true; }
@@ -53,6 +53,15 @@ if veut jellyfin; then
   printf 'DNS=%s\nGPU=%s\n' "$DNS" "${GPU_4070:-all}" > "$A/jellyfin/.env"
   demarrer jellyfin
   servir 8920 8096
+fi
+
+if veut navidrome; then
+  echo "==> Navidrome (musique)"
+  mkdir -p /srv/medias/musique
+  chown "$USER_NAME:" /srv/medias /srv/medias/musique
+  copier navidrome
+  demarrer navidrome
+  servir 4534 4533
 fi
 
 if veut vaultwarden; then
@@ -127,6 +136,7 @@ sleep 5
 echo
 echo "Terminé ! Tout se gère depuis le tableau de bord > Applications. Adresses (appareils avec Tailscale) :"
 veut jellyfin    && echo "  Jellyfin    : https://$DNS:8920  (films dans /srv/medias)"
+veut navidrome   && echo "  Navidrome   : https://$DNS:4534  (musique dans /srv/medias/musique)"
 veut immich      && echo "  Immich      : https://$DNS:2284"
 veut vaultwarden && echo "  Vaultwarden : https://$DNS:8223"
 veut adguard     && echo "  AdGuard     : https://$DNS:3001"

@@ -1,0 +1,13 @@
+# Musique en streaming (compatible Subsonic : applis Symfonium, Amperfy, Substreamer…).
+services:
+  navidrome:
+    image: deluan/navidrome
+    restart: unless-stopped
+    ports: ["127.0.0.1:4533:4533"]   # local seulement : Tailscale fait l'accès https
+    environment:
+      - ND_SCANSCHEDULE=1h
+      - ND_LOGLEVEL=info
+      - ND_DEFAULTLANGUAGE=fr
+    volumes:
+      - ./data:/data
+      - /srv/medias/musique:/music:ro

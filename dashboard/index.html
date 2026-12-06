@@ -11,157 +11,238 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
+:root{
+  --bg:#09090B;--nav:#0B0B0F;--card:#111117;--card-2:#15151C;--line:#1F1F28;--line-2:#2A2A35;
+  --text:#ECECF1;--muted:#A1A1AA;--dim:#71717A;
+  --violet:#8B5CF6;--violet-2:#A78BFA;--violet-bg:#1B1430;
+  --teal:#2DD4BF;--teal-2:#5EEAD4;--teal-bg:#0E2A27;
+  --amber:#FFB547;--amber-2:#FFC46B;--amber-bg:#2A1F0E;--amber-line:#5C4317;
+  --red:#F87171;--red-bg:#2A0E0E;--green:#4ADE80;--blue:#60A5FA;--pink:#F472B6;
+  color-scheme:dark;
+}
 *{box-sizing:border-box}
-body{margin:0;background:#09090B;color:#ECECF1;font:15px Inter,system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--violet-2);outline-offset:2px}
+svg{flex:none}
 .app{display:flex;min-height:100vh}
-nav{width:260px;flex:none;padding:22px 16px;border-right:1px solid #1A1A22;background:#0B0B0F;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh;overflow-y:auto}
-.brand{display:flex;align-items:center;gap:10px;padding:0 8px;font-weight:800;font-size:17px}
-.logo{width:34px;height:34px;border-radius:10px;background:#8B5CF6;display:flex;align-items:center;justify-content:center;flex:none}
+
+/* menu */
+nav{width:248px;flex:none;padding:22px 14px;border-right:1px solid #1A1A22;background:var(--nav);display:flex;flex-direction:column;gap:20px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px;font-weight:800;font-size:16px;letter-spacing:-.01em}
+.logo{width:32px;height:32px;border-radius:9px;background:var(--violet);display:grid;place-items:center}
+.groups{display:flex;flex-direction:column;gap:20px}
 .group{display:flex;flex-direction:column;gap:2px}
-.group h2{margin:0;font-size:11px;letter-spacing:.12em;color:#71717A;font-weight:700;padding:0 12px 6px}
-.nav-item{display:flex;align-items:center;gap:12px;min-height:38px;padding:0 12px;border-radius:10px;color:#A1A1AA;font-size:14px;white-space:nowrap}
-.nav-item:hover{background:#15151C;color:#ECECF1}
-.nav-item[aria-current=page]{background:#1B1430;color:#fff;font-weight:600}
-.nav-item[aria-disabled=true]{opacity:.45;cursor:default}
-.nav-item[aria-disabled=true]:hover{background:none;color:#A1A1AA}
-.tag{margin-left:auto;font-size:11px;padding:2px 8px;border-radius:999px;background:#17171F;color:#71717A}
-:focus-visible{outline:2px solid #A78BFA;outline-offset:2px}
-.card{background:#111117;border:1px solid #1F1F28;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px;min-width:0}
-.card h2{margin:0;font-size:17px}
-main{flex:1;min-width:0;padding:22px 32px 32px}
-.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
-h1{margin:0;font-size:30px;font-weight:800}
-.sub{margin:6px 0 0;color:#A1A1AA}
-.pills{display:flex;gap:8px;flex-wrap:wrap}
-.pill{padding:4px 10px;border-radius:999px;font-size:12px;background:#0E2A27;color:#5EEAD4;white-space:nowrap}
-.pill.off{background:#2A0E0E;color:#F87171}
-.pill.warn{background:#2A1F0E;color:#FFC46B}
-.pill.grey{background:#17171F;color:#A1A1AA}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
-.grid.wide{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
-.label{display:flex;justify-content:space-between;align-items:center;color:#A1A1AA;font-size:13px;gap:8px}
-.big{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
-.bar{height:8px;border-radius:4px;background:#1F1F28;overflow:hidden}
-.bar div{height:8px;border-radius:4px;transition:width .4s}
-.small{font-size:12px;color:#71717A;font-variant-numeric:tabular-nums}
-.temp{font-weight:600;padding:2px 8px;border-radius:999px;background:#0E2A27;color:#5EEAD4}
-.temp.warm{background:#2A1F0E;color:#FFC46B}
-.temp.hot{background:#2A0E0E;color:#F87171}
-.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:#A1A1AA}
-.view{display:none;flex-direction:column;gap:20px}
+.group h2{margin:0;font-size:11px;letter-spacing:.12em;color:var(--dim);font-weight:700;padding:0 12px 6px}
+.nav-item{display:flex;align-items:center;gap:12px;min-height:38px;padding:0 12px;border-radius:10px;color:var(--muted);font-size:14px;white-space:nowrap}
+.nav-item svg{width:18px;height:18px;stroke:currentColor}
+.nav-item:hover{background:var(--card-2);color:var(--text)}
+.nav-item[aria-current=page]{background:var(--violet-bg);color:#fff;font-weight:600}
+.nav-item[aria-current=page] svg{stroke:var(--violet-2)}
+.nav-item[aria-disabled=true]{opacity:.4;cursor:default}
+.nav-item[aria-disabled=true]:hover{background:none;color:var(--muted)}
+.tag{margin-left:auto;font-size:11px;padding:1px 8px;border-radius:999px;background:#17171F;color:var(--dim);font-weight:500}
+.mini{margin-top:auto;padding:14px;display:flex;flex-direction:column;gap:9px;font-size:12px;color:var(--muted)}
+.mini .l{display:flex;justify-content:space-between}.mini b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+
+/* structure */
+main{flex:1;min-width:0;padding:26px 32px 40px}
+.view{display:none;flex-direction:column;gap:18px;max-width:1320px}
 .view.on{display:flex}
-.term{flex:1;min-height:72vh;border:1px solid #1F1F28;border-radius:14px;background:#000;width:100%}
-.mini{margin-top:auto;font-size:12px;color:#A1A1AA}
-.btn{min-height:38px;padding:0 14px;border:0;border-radius:10px;background:#8B5CF6;color:#fff;font:600 14px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}
-.btn.ghost{background:#17171F;color:#ECECF1;border:1px solid #2A2A35}
-.btn.danger{background:#3A1218;color:#FCA5A5;border:1px solid #5A1D25}
-.btn.small{min-height:32px;padding:0 10px;font-size:13px}
-.btn:disabled{opacity:.5;cursor:default}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+h1{margin:0;font-size:28px;font-weight:800;letter-spacing:-.02em}
+h2{margin:0;font-size:15px;font-weight:700}
+.sub{margin:4px 0 0;color:var(--muted);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.grid.wide{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.split{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:14px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.tabs{display:flex;gap:4px;background:#0E0E13;border:1px solid #1F1F28;border-radius:10px;padding:3px}
-.tabs button{border:0;background:none;color:#A1A1AA;font:500 13px Inter,system-ui,sans-serif;padding:6px 10px;border-radius:8px;cursor:pointer}
-.tabs button[aria-pressed=true]{background:#1B1430;color:#fff}
-input[type=text],input[type=password],input[type=number]{min-height:38px;padding:0 12px;border-radius:10px;border:1px solid #2A2A35;background:#17171F;color:#ECECF1;font:inherit;min-width:0}
-pre{margin:0;background:#050507;border:1px solid #1F1F28;border-radius:12px;padding:12px;font:12.5px ui-monospace,Menlo,Consolas,monospace;color:#D4D4D8;white-space:pre-wrap;word-break:break-word;max-height:420px;overflow:auto}
-.note{color:#A1A1AA;font-size:13px;margin:0;line-height:1.5}
-.dot{width:10px;height:10px;border-radius:50%;flex:none;background:#52525B}
-.dot.active{background:#4ADE80;box-shadow:0 0 0 3px #4ADE8022}
-.dot.failed{background:#F87171;box-shadow:0 0 0 3px #F8717122}
-.dot.activating,.dot.deactivating,.dot.reloading{background:#FFC46B}
-.svc{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid #1A1A22}
-.svc:first-of-type{border-top:0}
-.svc .nom{font-weight:600}
-.svc .row{margin-left:auto}
-.svc pre{flex-basis:100%}
+.note{color:var(--muted);font-size:13px;margin:0;line-height:1.5}
+.small{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+code{font:12.5px ui-monospace,Menlo,Consolas,monospace;color:var(--violet-2)}
+
+/* éléments */
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:500;background:#18181F;border:1px solid #27272F;color:#D4D4D8;white-space:nowrap}
+.pill.ok{background:var(--teal-bg);border-color:#134E48;color:var(--teal-2)}
+.pill.warn{background:var(--amber-bg);border-color:var(--amber-line);color:var(--amber-2)}
+.pill.off{background:var(--red-bg);border-color:#5A1D25;color:var(--red)}
+.pill.violet{background:var(--violet-bg);border-color:#3B2A66;color:#C4B5FD}
+.btn{min-height:38px;padding:0 14px;border-radius:11px;border:1px solid var(--line-2);background:#17171F;color:var(--text);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{background:#1D1D26}
+.btn.primary{background:var(--violet);border-color:var(--violet);color:#fff}
+.btn.primary:hover{background:#7C4DEB}
+.btn.danger{background:#24100F;border-color:#5A1D25;color:#FCA5A5}
+.btn.sm{min-height:32px;padding:0 10px;font-size:13px;border-radius:9px}
+.btn:disabled{opacity:.5;cursor:default}
+.btn svg{width:16px;height:16px;stroke:currentColor}
+input[type=text],input[type=password],input[type=number]{min-height:38px;padding:0 12px;border-radius:11px;border:1px solid var(--line-2);background:#0E0E13;min-width:0}
+input:focus{outline:none;border-color:#5B3FB0}
+.tabs{display:flex;gap:2px;background:#0E0E13;border:1px solid var(--line);border-radius:10px;padding:3px}
+.tabs button{border:0;background:none;color:var(--muted);font-size:13px;font-weight:500;padding:5px 10px;border-radius:7px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--violet-bg);color:#fff}
+pre{margin:0;background:#060608;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#D4D4D8;white-space:pre-wrap;word-break:break-word;max-height:420px;overflow:auto}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;background:#52525B;display:inline-block}
+.dot.active{background:var(--green);box-shadow:0 0 0 3px #4ADE8020}
+.dot.failed{background:var(--red);box-shadow:0 0 0 3px #F8717120}
+.dot.activating,.dot.deactivating{background:var(--amber)}
+.list{display:flex;flex-direction:column}
+.item{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 0;border-top:1px solid #1A1A22}
+.item:first-child{border-top:0;padding-top:2px}
+.item .grow{flex:1;min-width:0}
+.item .nom{font-weight:600}
+.item pre{flex-basis:100%}
 table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
-th{text-align:left;color:#71717A;font-weight:600;font-size:12px;padding:8px 8px;border-bottom:1px solid #1F1F28}
-td{padding:7px 8px;border-bottom:1px solid #17171F}
-td.num,th.num{text-align:right}
+th{text-align:left;color:var(--dim);font-weight:600;font-size:12px;padding:6px 8px 10px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid #17171F}
+tr:last-child td{border-bottom:0}
+.num{text-align:right}
 .table-wrap{overflow-x:auto}
-.chart-wrap{display:flex;gap:8px}
-.axis{display:flex;flex-direction:column;justify-content:space-between;font-size:11px;color:#71717A;text-align:right;min-width:42px;font-variant-numeric:tabular-nums}
-.xaxis{display:flex;justify-content:space-between;font-size:11px;color:#71717A;padding-left:50px}
-.switch{position:relative;width:46px;height:26px;flex:none}
-.switch input{appearance:none;width:46px;height:26px;margin:0;border-radius:999px;background:#2A2A35;cursor:pointer;transition:background .2s}
-.switch input:checked{background:#8B5CF6}
+.term{flex:1;min-height:74vh;border:1px solid var(--line);border-radius:16px;background:#000;width:100%}
+.switch input{appearance:none;width:44px;height:26px;margin:0;border-radius:999px;background:var(--line-2);cursor:pointer;position:relative;transition:background .2s}
+.switch input:checked{background:var(--violet)}
 .switch input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
-.switch input:checked::after{left:23px}
-.net{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid #1F1F28;background:#0E0E13;color:#ECECF1;font:inherit;text-align:left;cursor:pointer}
-.net:hover{background:#15151C}
-.net .sig{margin-left:auto;font-size:12px;color:#A1A1AA;font-variant-numeric:tabular-nums}
-.wifi-form{display:flex;gap:8px;flex-wrap:wrap;padding:4px 0 8px}
+.switch input:checked::after{left:21px}
+
+/* indicateurs */
+.kpi .label{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px;gap:8px}
+.kpi .big{font-size:28px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi .big small{font-size:14px;font-weight:600;color:var(--muted);margin-left:2px}
+.kpi .spark{width:100%;height:38px;display:block}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar div{height:6px;border-radius:3px;transition:width .4s}
+.temp{font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--teal-bg);color:var(--teal-2);font-variant-numeric:tabular-nums}
+.temp.warm{background:var(--amber-bg);color:var(--amber-2)}
+.temp.hot{background:var(--red-bg);color:var(--red)}
+.chart-wrap{display:flex;gap:8px}
+.axis{display:flex;flex-direction:column;justify-content:space-between;font-size:11px;color:var(--dim);text-align:right;min-width:40px;font-variant-numeric:tabular-nums}
+.xaxis{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);padding-left:48px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+
+/* bureau des IA */
+.office{border-radius:14px;overflow:hidden;border:1px solid #23232B;background:#121218}
+.office svg{display:block;width:100%;height:auto}
+.px{shape-rendering:crispEdges}
+.type1{animation:type .35s steps(2) infinite}.type2{animation:type .35s steps(2) infinite .17s}
+.bob{animation:bob .5s steps(2) infinite}.breathe{animation:breathe 3s ease-in-out infinite}
+.zzz{animation:zzz 2.6s ease-out infinite}.zzz2{animation:zzz 2.6s ease-out infinite 1.3s}
+.talk{animation:talk 1.2s steps(1) infinite}.blink{animation:blink 1s steps(2) infinite}
+@keyframes type{to{transform:translateY(-1px)}}
+@keyframes bob{to{transform:translateY(-1px)}}
+@keyframes breathe{50%{transform:translateY(.6px)}}
+@keyframes zzz{0%{transform:translate(0,0);opacity:0}20%{opacity:1}100%{transform:translate(6px,-14px);opacity:0}}
+@keyframes talk{50%{opacity:.25}}
+@keyframes blink{to{opacity:.2}}
+@media (prefers-reduced-motion:reduce){.type1,.type2,.bob,.breathe,.zzz,.zzz2,.talk,.blink{animation:none}}
+.agents{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.agent{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:#0E0E13;border:1px solid #1A1A22}
+.agent .sw{width:10px;height:28px;border-radius:3px;flex:none}
+.agent b{display:block;font-size:13.5px}
+.agent span{font-size:12px;color:var(--muted)}
+.agent span.travaille{color:var(--teal-2)}.agent span.absent{color:var(--dim)}.agent span.pause{color:#C4B5FD}
+
+/* applications */
+.app-ico{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;flex:none}
+.app-ico svg{width:20px;height:20px}
+.net{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#0E0E13;text-align:left;cursor:pointer}
+.net:hover{background:var(--card-2)}
+.net .sig{margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.wifi-form{display:flex;gap:8px;flex-wrap:wrap;padding:6px 0 8px}
 .wifi-form[hidden]{display:none}
 .wifi-form input{flex:1;min-width:200px}
-.appcard .ico{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+.alerte{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#1A140A;border:1px solid var(--amber-line);color:var(--amber-2);font-size:13.5px}
+.shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.shortcuts a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:#0E0E13;border:1px solid #1A1A22;font-size:13.5px;font-weight:600}
+.shortcuts a:hover{background:var(--card-2)}
+.shortcuts svg{width:18px;height:18px;stroke:var(--violet-2)}
+
+@media (max-width:1000px){.split{grid-template-columns:1fr}}
 @media (max-width:860px){
   .app{flex-direction:column}
   nav{width:auto;height:auto;border-right:0;border-bottom:1px solid #1A1A22;gap:10px;padding:12px 12px 8px;padding-top:max(12px,env(safe-area-inset-top));z-index:5}
-  .groups{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px}
+  .groups{flex-direction:row;gap:2px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px}
   .groups::-webkit-scrollbar{display:none}
   .group{flex-direction:row}.group h2,.mini,.group .tag{display:none}
+  .nav-item svg{display:none}
   main{padding:18px 14px 40px}
   h1{font-size:24px}
-  .big{font-size:22px}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .grid .card{padding:14px}
+  .kpi .big{font-size:22px}
   .grid.wide{grid-template-columns:1fr}
 }
-@media (min-width:861px){.groups{display:flex;flex-direction:column;gap:18px}}
 </style>
 </head>
 <body>
 <div class="app">
 <nav aria-label="Menu principal">
-  <div class="brand">
-    <div class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></div>
-    Serveur maison
-  </div>
+  <div class="brand"><div class="logo"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></div>Serveur maison</div>
   <div class="groups">
   <div class="group">
     <h2>SERVEUR</h2>
-    <a class="nav-item" href="#accueil" data-view="accueil">Accueil</a>
-    <a class="nav-item" href="#services" data-view="services">Services</a>
-    <a class="nav-item" href="#processus" data-view="processus">Processus</a>
-    <a class="nav-item" href="#systeme" data-view="systeme">Système</a>
-    <a class="nav-item" href="#wifi" data-view="wifi">Wi-Fi</a>
+    <a class="nav-item" href="#accueil" data-view="accueil" data-i="home">Accueil</a>
+    <a class="nav-item" href="#ia" data-view="ia" data-i="ia">Bureau des IA</a>
+    <a class="nav-item" href="#services" data-view="services" data-i="services">Services</a>
+    <a class="nav-item" href="#processus" data-view="processus" data-i="cpu">Processus</a>
+    <a class="nav-item" href="#systeme" data-view="systeme" data-i="power">Système</a>
+    <a class="nav-item" href="#wifi" data-view="wifi" data-i="wifi">Wi-Fi</a>
   </div>
   <div class="group">
     <h2>OUTILS</h2>
-    <a class="nav-item" href="#terminal" data-view="terminal">Terminal</a>
-    <a class="nav-item" href="#claude" data-view="claude">Claude Code</a>
-    <a class="nav-item" href="#commandes" data-view="commandes">Commandes</a>
-    <a class="nav-item" href="#bureau" data-view="bureau">Bureau à distance</a>
-    <a class="nav-item" href="#ia" data-view="ia">IA</a>
+    <a class="nav-item" href="#terminal" data-view="terminal" data-i="term">Terminal</a>
+    <a class="nav-item" href="#claude" data-view="claude" data-i="spark">Claude Code</a>
+    <a class="nav-item" href="#commandes" data-view="commandes" data-i="bolt">Commandes</a>
+    <a class="nav-item" href="#bureau" data-view="bureau" data-i="screen">Bureau à distance</a>
   </div>
   <div class="group">
     <h2>APPLICATIONS</h2>
-    <a class="nav-item" href="#applications" data-view="applications">Applications</a>
-    <a class="nav-item" id="lien-anna" href="http://localhost:8000/" target="_blank" rel="noopener">Anna<span class="tag">↗</span></a>
+    <a class="nav-item" href="#applications" data-view="applications" data-i="grid">Applications</a>
+    <a class="nav-item" id="lien-anna" href="http://localhost:8000/" target="_blank" rel="noopener" data-i="chat">Anna<span class="tag">↗</span></a>
   </div>
   <div class="group">
     <h2>BIENTÔT</h2>
-    <span class="nav-item" aria-disabled="true">Minecraft<span class="tag">étape 3</span></span>
-    <span class="nav-item" aria-disabled="true">NAS<span class="tag">étape 4</span></span>
+    <span class="nav-item" aria-disabled="true" data-i="cube">Minecraft<span class="tag">étape 3</span></span>
+    <span class="nav-item" aria-disabled="true" data-i="disk">NAS<span class="tag">étape 4</span></span>
   </div>
   </div>
-  <div class="card mini" aria-hidden="true"><div class="label"><span>Processeur</span><span id="mini-cpu">–</span></div><div class="bar"><div id="mini-cpu-bar" style="background:#A78BFA;width:0"></div></div></div>
+  <div class="card mini" aria-hidden="true">
+    <div class="l"><span>Processeur</span><b id="mini-cpu">–</b></div><div class="bar"><div id="mini-cpu-bar" style="background:var(--violet-2);width:0"></div></div>
+    <div class="l"><span>Consommation</span><b id="mini-w">–</b></div>
+  </div>
 </nav>
 
 <main>
   <!-- Accueil -->
   <section class="view" id="view-accueil">
     <div class="head">
-      <div><h1 id="hello">Bonjour.</h1><p class="sub" id="host">Connexion au serveur…</p></div>
-      <div class="pills"><span class="pill grey" id="pill-eco" hidden>🌱 Mode éco</span><a class="pill warn" id="pill-maj" href="#systeme" hidden>Redémarrage conseillé</a><span class="pill" id="status">● En ligne</span></div>
+      <div><h1 id="hello">Bonjour.</h1><p class="sub" id="resume">Connexion au serveur…</p></div>
+      <div class="row"><span class="pill violet" id="pill-eco" hidden>Mode éco</span><a class="pill warn" id="pill-maj" href="#systeme" hidden>Redémarrage conseillé</a><span class="pill ok" id="status">● En ligne</span></div>
     </div>
     <div class="grid" id="cards"></div>
+    <div class="split">
+      <div class="card">
+        <div class="card-head"><h2>Le bureau des IA</h2><a class="pill ok" href="#ia">● En direct</a></div>
+        <div id="bureau-accueil"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>À surveiller</h2><span class="small" id="svc-resume"></span></div>
+        <div id="alertes" class="list"></div>
+        <h2 style="margin-top:4px">Raccourcis</h2>
+        <div class="shortcuts">
+          <a href="#terminal" data-i="term">Terminal</a><a href="#claude" data-i="spark">Claude Code</a>
+          <a href="#bureau" data-i="screen">Bureau</a><a href="#" id="raccourci-anna" target="_blank" rel="noopener" data-i="chat">Anna</a>
+        </div>
+      </div>
+    </div>
     <div class="card">
-      <div class="label" style="flex-wrap:wrap">
-        <h2 style="color:#ECECF1">Historique</h2>
+      <div class="card-head">
+        <h2>Historique</h2>
         <div class="row">
           <div class="tabs" id="tabs-mesure" role="group" aria-label="Mesure"><button data-v="usage" aria-pressed="true">Utilisation</button><button data-v="temp" aria-pressed="false">Températures</button><button data-v="watts" aria-pressed="false">Consommation</button></div>
-          <div class="tabs" id="tabs-periode" role="group" aria-label="Période"><button data-v="live" aria-pressed="true">2 min</button><button data-v="24h" aria-pressed="false">24 h</button><button data-v="7j" aria-pressed="false">7 jours</button></div>
+          <div class="tabs" id="tabs-periode" role="group" aria-label="Période"><button data-v="live" aria-pressed="true">2 min</button><button data-v="24h" aria-pressed="false">24 h</button><button data-v="7j" aria-pressed="false">7 j</button></div>
         </div>
       </div>
       <div class="chart-wrap"><div class="axis" id="axis"></div><svg id="chart" viewBox="0 0 600 180" preserveAspectRatio="none" style="width:100%;height:180px;flex:1;min-width:0" role="img" aria-label="Courbes de l'historique"></svg></div>
@@ -170,57 +251,74 @@ td.num,th.num{text-align:right}
     </div>
   </section>
 
+  <!-- Bureau des IA -->
+  <section class="view" id="view-ia">
+    <div class="head"><div><h1>Bureau des IA</h1><p class="sub">Chaque IA du serveur est un personnage : elle tape quand elle travaille, dort quand elle est en veille.</p></div></div>
+    <div class="card"><div id="bureau-ia"></div></div>
+    <p class="note" id="ia-erreur" role="alert"></p>
+    <div class="grid" id="ia-gpus"></div>
+    <div class="grid wide">
+      <div class="card"><h2>Chargé en mémoire</h2><div id="ia-charges" class="list"></div></div>
+      <div class="card">
+        <h2>Télécharger un modèle</h2>
+        <p class="note">Nom sur ollama.com/library, par ex. <code>qwen3:8b</code></p>
+        <form class="row" id="ia-form"><input type="text" id="ia-modele" aria-label="Nom du modèle" placeholder="qwen3:8b" style="flex:1;min-width:180px" spellcheck="false" autocomplete="off"><button class="btn primary">Télécharger</button></form>
+        <div id="ia-dl" hidden><div class="row" style="justify-content:space-between"><span class="small" id="ia-dl-txt"></span><span class="small" id="ia-dl-pct"></span></div><div class="bar"><div id="ia-dl-bar" style="background:var(--violet);width:0"></div></div></div>
+      </div>
+    </div>
+    <div class="card"><h2>Modèles installés</h2><div class="table-wrap"><table><thead><tr><th>Modèle</th><th class="num">Taille</th><th></th></tr></thead><tbody id="ia-installes"></tbody></table></div></div>
+  </section>
+
   <!-- Services -->
   <section class="view" id="view-services">
-    <div class="head"><div><h1>Services</h1><p class="sub">Ce qui tourne sur le serveur. Vert = en marche, rouge = en panne.</p></div></div>
-    <div class="card" id="svc-list">Chargement…</div>
+    <div class="head"><div><h1>Services</h1><p class="sub">Tout ce qui tourne sur le serveur.</p></div></div>
+    <div class="card"><div class="list" id="svc-list">Chargement…</div></div>
   </section>
 
   <!-- Processus -->
   <section class="view" id="view-processus">
-    <div class="head"><div><h1>Processus</h1><p class="sub">Les programmes qui utilisent le plus le processeur et les cartes graphiques, en direct.</p></div></div>
+    <div class="head"><div><h1>Processus</h1><p class="sub">Les programmes les plus gourmands, en direct.</p></div></div>
     <div class="card table-wrap"><table><thead><tr><th>Programme</th><th>Compte</th><th class="num">Processeur</th><th class="num">Mémoire</th><th class="num">Carte graph.</th><th></th></tr></thead><tbody id="proc-list"></tbody></table></div>
   </section>
 
   <!-- Système -->
   <section class="view" id="view-systeme">
-    <div class="head"><div><h1>Système</h1><p class="sub">Alimentation, économies d'énergie, mises à jour et alertes.</p></div></div>
+    <div class="head"><div><h1>Système</h1><p class="sub">Alimentation, énergie, mises à jour et alertes.</p></div></div>
     <div class="grid wide">
       <div class="card">
         <h2>Alimentation</h2>
-        <p class="note">Veille : le serveur consomme très peu ; pour le réveiller, appuie sur le bouton (plus tard : réveil à distance par le portable). Éteint : il faut appuyer sur le bouton.</p>
-        <div class="row"><button class="btn ghost" data-alim="reboot">Redémarrer</button><button class="btn ghost" data-alim="suspend">Mettre en veille</button><button class="btn danger" data-alim="poweroff">Éteindre</button></div>
+        <p class="note">En veille, le serveur consomme très peu ; pour le réveiller, appuie sur son bouton (plus tard : réveil par le portable).</p>
+        <div class="row"><button class="btn" data-alim="reboot">Redémarrer</button><button class="btn" data-alim="suspend">Mettre en veille</button><button class="btn danger" data-alim="poweroff">Éteindre</button></div>
       </div>
       <div class="card">
-        <div class="label"><h2 style="color:#ECECF1">Mode éco</h2><span class="switch"><input type="checkbox" role="switch" id="eco" aria-label="Mode éco"></span></div>
-        <p class="note">Limite les cartes graphiques à 60 % de leur puissance et coupe le turbo du processeur : moins de chaleur, de bruit et d'électricité. Anna répond un peu plus lentement. Reste actif après un redémarrage.</p>
+        <div class="card-head"><h2>Mode éco</h2><span class="switch"><input type="checkbox" role="switch" id="eco" aria-label="Mode éco"></span></div>
+        <p class="note">Cartes graphiques limitées à 60 % et processeur sans turbo : moins de chaleur, de bruit et d'électricité. Anna répond un peu plus lentement.</p>
         <p class="note" id="eco-msg" role="status"></p>
       </div>
       <div class="card">
-        <div class="label"><h2 style="color:#ECECF1">Mises à jour</h2><span class="pill" id="maj-etat">à jour</span></div>
-        <p class="note">Les correctifs de sécurité s'installent tout seuls chaque nuit. Le bouton installe aussi tout le reste (programmes, Firefox…).</p>
-        <div class="row"><button class="btn" id="maj-btn">Tout mettre à jour</button></div>
+        <div class="card-head"><h2>Mises à jour</h2><span class="pill ok" id="maj-etat">à jour</span></div>
+        <p class="note">Les correctifs de sécurité s'installent seuls chaque nuit. Le bouton met aussi à jour le reste.</p>
+        <div class="row"><button class="btn primary" id="maj-btn">Tout mettre à jour</button></div>
         <pre id="maj-journal" hidden></pre>
       </div>
       <div class="card">
         <h2>Alertes sur ton téléphone</h2>
-        <p class="note">Température trop haute, disque presque plein, service en panne, redémarrage du serveur. Installe l'application <b>ntfy</b> (Android / iPhone), touche <b>+</b>, et abonne-toi à ce sujet (garde-le secret) :</p>
+        <p class="note">Appli <b>ntfy</b> (Android, iPhone) &gt; <b>+</b> &gt; abonne-toi à ce sujet, et garde-le secret :</p>
         <pre id="ntfy-sujet">…</pre>
-        <div class="row"><button class="btn ghost" id="ntfy-test">Envoyer un test</button><span class="note" id="ntfy-msg" role="status"></span></div>
+        <div class="row"><button class="btn" id="ntfy-test">Envoyer un test</button><span class="note" id="ntfy-msg" role="status"></span></div>
       </div>
       <div class="card">
         <h2>Électricité</h2>
-        <p class="note">Prix de ton électricité, pour estimer le coût du serveur sur la page d'accueil (en Suisse, souvent entre 0.25 et 0.35 CHF/kWh : regarde ta facture d'électricité).</p>
-        <form class="row" id="prix-form"><input type="number" id="prix" step="0.01" min="0" max="5" aria-label="Prix en CHF par kWh" style="width:110px"><span class="note">CHF / kWh</span><button class="btn ghost">Enregistrer</button></form>
+        <p class="note">Prix du kWh (regarde ta facture, souvent 0.25 à 0.35 CHF en Suisse).</p>
+        <form class="row" id="prix-form"><input type="number" id="prix" step="0.01" min="0" max="5" aria-label="Prix en CHF par kWh" style="width:100px"><span class="note">CHF / kWh</span><button class="btn">Enregistrer</button></form>
         <p class="note" id="conso-jour"></p>
       </div>
     </div>
   </section>
 
   <!-- Wi-Fi -->
-  <section class="view" id="view-wifi" style="max-width:640px">
-    <div class="head"><h1>Wi-Fi</h1><button class="btn ghost" id="wifi-scan" type="button">Actualiser</button></div>
-    <p class="note">Si tu changes de réseau à distance, cette page se coupe quelques secondes, le temps que Tailscale se reconnecte. Si la connexion échoue, le serveur revient sur l'ancien Wi-Fi.</p>
+  <section class="view" id="view-wifi" style="max-width:680px">
+    <div class="head"><div><h1>Wi-Fi</h1><p class="sub">À distance, la page se coupe quelques secondes pendant le changement. En cas d'échec, le serveur revient sur l'ancien réseau.</p></div><button class="btn" id="wifi-scan" type="button">Actualiser</button></div>
     <p class="note" id="wifi-msg" role="status" aria-live="polite"></p>
     <div class="card" id="wifi-list" style="gap:8px">Recherche des réseaux…</div>
   </section>
@@ -231,38 +329,23 @@ td.num,th.num{text-align:right}
 
   <!-- Commandes -->
   <section class="view" id="view-commandes">
-    <div class="head"><div><h1>Commandes</h1><p class="sub">Tes commandes fréquentes en un clic. Pour celles qui demandent <code>sudo</code> ou durent longtemps, utilise le Terminal.</p></div></div>
+    <div class="head"><div><h1>Commandes</h1><p class="sub">Tes commandes fréquentes en un clic. Pour <code>sudo</code> ou les longues tâches, utilise le Terminal.</p></div></div>
     <div class="card"><div class="row" id="fav-list"></div></div>
     <div class="card">
-      <form class="row" id="cmd-form"><input type="text" id="cmd" placeholder="Commande, par ex. uptime" aria-label="Commande" style="flex:2;min-width:220px" autocomplete="off" spellcheck="false"><input type="text" id="cmd-nom" placeholder="Nom (pour l'enregistrer)" aria-label="Nom du favori" style="flex:1;min-width:160px"><button class="btn">Lancer</button><button class="btn ghost" type="button" id="cmd-save">Ajouter aux favoris</button></form>
-      <div class="label"><span id="cmd-titre">Résultat</span><span id="cmd-code"></span></div>
+      <form class="row" id="cmd-form"><input type="text" id="cmd" placeholder="uptime" aria-label="Commande" style="flex:2;min-width:220px;font-family:ui-monospace,Menlo,Consolas,monospace" autocomplete="off" spellcheck="false"><input type="text" id="cmd-nom" placeholder="Nom du favori" aria-label="Nom du favori" style="flex:1;min-width:150px"><button class="btn primary">Lancer</button><button class="btn" type="button" id="cmd-save">Ajouter aux favoris</button></form>
+      <div class="card-head"><span class="small" id="cmd-titre">Résultat</span><span id="cmd-code"></span></div>
       <pre id="cmd-sortie">Clique sur une commande.</pre>
     </div>
   </section>
 
   <!-- Bureau à distance -->
   <section class="view" id="view-bureau">
-    <div class="head"><div><h1>Bureau à distance</h1><p class="sub">Un bureau du serveur avec Firefox, comme si tu étais devant (indépendant de l'écran branché).</p></div><button class="btn ghost" id="bureau-plein">Plein écran</button></div>
-  </section>
-
-  <!-- IA -->
-  <section class="view" id="view-ia">
-    <div class="head"><div><h1>IA</h1><p class="sub">Les modèles d'Ollama : celui qui est chargé dans les cartes graphiques et ceux qui sont installés.</p></div></div>
-    <p class="note" id="ia-erreur" role="alert"></p>
-    <div class="grid" id="ia-gpus"></div>
-    <div class="card"><h2>Chargé en mémoire</h2><div id="ia-charges"></div></div>
-    <div class="card"><h2>Installés</h2><div class="table-wrap"><table><thead><tr><th>Modèle</th><th class="num">Taille</th><th></th></tr></thead><tbody id="ia-installes"></tbody></table></div></div>
-    <div class="card">
-      <h2>Télécharger un modèle</h2>
-      <p class="note">Nom tel qu'il apparaît sur ollama.com/library, par ex. <code>qwen3:8b</code> ou <code>gemma3:12b</code>.</p>
-      <form class="row" id="ia-form"><input type="text" id="ia-modele" aria-label="Nom du modèle" placeholder="qwen3:8b" style="flex:1;min-width:200px" spellcheck="false" autocomplete="off"><button class="btn">Télécharger</button></form>
-      <div id="ia-dl" hidden><div class="label"><span id="ia-dl-txt"></span><span id="ia-dl-pct"></span></div><div class="bar"><div id="ia-dl-bar" style="background:#8B5CF6;width:0"></div></div></div>
-    </div>
+    <div class="head"><div><h1>Bureau à distance</h1><p class="sub">Le bureau du serveur avec Firefox, même sans écran branché.</p></div><button class="btn" id="bureau-plein">Plein écran</button></div>
   </section>
 
   <!-- Applications -->
   <section class="view" id="view-applications">
-    <div class="head"><div><h1>Applications</h1><p class="sub">Accessibles depuis tes appareils connectés à Tailscale.</p></div></div>
+    <div class="head"><div><h1>Applications</h1><p class="sub">Accessibles depuis tes appareils connectés à Tailscale. Guide : <code>~/serveur/apps/GUIDE.md</code></p></div></div>
     <div class="grid wide" id="apps"></div>
   </section>
 </main>
@@ -270,7 +353,6 @@ td.num,th.num{text-align:right}
 
 <script>
 const $ = id => document.getElementById(id);
-const COLORS = ['#A78BFA', '#2DD4BF', '#FFB547', '#F472B6', '#4ADE80', '#60A5FA'];
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const gib = b => (b / 1073741824).toLocaleString('fr-CH', {maximumFractionDigits: 1}) + ' Go';
 const mib = m => m >= 1024 ? (m / 1024).toLocaleString('fr-CH', {maximumFractionDigits: 1}) + ' Go' : Math.round(m) + ' Mo';
@@ -278,6 +360,33 @@ const pct = v => v == null ? '–' : Math.round(v) + ' %';
 const chf = v => v.toLocaleString('fr-CH', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' CHF';
 const HTTPS = location.protocol === 'https:';
 const url = (https, local) => HTTPS ? `https://${location.hostname}:${https}/` : `http://localhost:${local}/`;
+const COLORS = ['#A78BFA', '#2DD4BF', '#FFB547', '#F472B6', '#4ADE80', '#60A5FA'];
+
+// Icônes (traits 24×24), mêmes que la maquette du bureau des agents
+const ICONS = {
+  home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  ia: '<circle cx="12" cy="12" r="3"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="20" r="2"/><path d="M7 7l3 3M17 7l-3 3M12 15v3"/>',
+  services: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+  cpu: '<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/>',
+  power: '<path d="M12 3v9M6.3 7.3a8 8 0 1 0 11.4 0"/>',
+  wifi: '<path d="M2 8.8a15 15 0 0 1 20 0M5 12.6a10 10 0 0 1 14 0M8.5 16.4a5 5 0 0 1 7 0M12 20h.01"/>',
+  term: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/>',
+  spark: '<path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6z"/><path d="M19 17l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
+  bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  screen: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+  cube: '<path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/>',
+  disk: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  film: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4M3 12h18"/>',
+  photo: '<rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14 9l2 2"/>',
+  shield: '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  brush: '<path d="M18 3l3 3-9.5 9.5-3-3z"/><path d="M8.5 12.5c-2 0-3.5 1.5-3.5 3.5 0 1.5-1 2.5-2 3 3 1 7 0 7.5-3.5"/>',
+  music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+};
+const icon = (n, color = 'currentColor') => `<svg viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
+document.querySelectorAll('[data-i]').forEach(el => el.insertAdjacentHTML('afterbegin', icon(el.dataset.i)));
 
 async function api(path, body) {
   const r = await fetch(path, body === undefined ? {} : {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
@@ -285,33 +394,39 @@ async function api(path, body) {
   return (r.headers.get('content-type') || '').includes('json') ? r.json() : r;
 }
 
-// ---------- Accueil : cartes et historique ----------
+// ---------- Accueil ----------
 let last = null, sys = null;
 const live = [];   // 60 mesures × 2 s = 2 minutes
 let mesure = 'usage', periode = 'live', histo = [];
+const gpuName = g => g.name.replace(/^NVIDIA (GeForce )?/, '');
 
 function tempBadge(t) {
   if (t == null) return '';
   return `<span class="temp ${t >= 85 ? 'hot' : t >= 70 ? 'warm' : ''}">${Math.round(t)} °C</span>`;
 }
-function card(title, usage, temp, detail, color, big) {
-  return `<div class="card"><div class="label"><span>${title}</span>${tempBadge(temp)}</div>
-    <div class="big">${big ?? pct(usage)}</div>
-    <div class="bar"><div style="width:${Math.min(usage || 0, 100)}%;background:${color}"></div></div>
-    <div class="small">${detail}</div></div>`;
+function sparkline(vals, color, max = 100) {
+  const v = vals.filter(x => x != null);
+  if (v.length < 2) return `<svg class="spark" viewBox="0 0 200 38" aria-hidden="true"><line x1="0" x2="200" y1="36" y2="36" stroke="${color}" stroke-opacity=".25"/></svg>`;
+  const pts = v.map((x, i) => `${(i * 200 / (v.length - 1)).toFixed(1)},${(36 - Math.min(x / max, 1) * 32).toFixed(1)}`).join(' L');
+  return `<svg class="spark" viewBox="0 0 200 38" preserveAspectRatio="none" aria-hidden="true"><path d="M${pts} L200,38 L0,38Z" fill="${color}" opacity=".13"/><path d="M${pts}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
 }
-const gpuName = g => g.name.replace(/^NVIDIA (GeForce )?/, '');
+function kpi(title, big, unit, temp, foot, graph) {
+  return `<div class="card kpi"><div class="label"><span>${title}</span>${tempBadge(temp)}</div>
+    <div class="big">${big}${unit ? `<small>${unit}</small>` : ''}</div>${graph}<div class="small">${foot}</div></div>`;
+}
+const barre = (v, color) => `<div class="bar"><div style="width:${Math.min(v || 0, 100)}%;background:${color}"></div></div>`;
 
 function cartesAccueil(s) {
-  const c = [card('Processeur · i9-12900KF', s.cpu.usage, s.cpu.temp, `${s.cpu.threads} cœurs logiques` + (s.cpu.power != null ? ` · ${Math.round(s.cpu.power)} W` : ''), COLORS[0])];
-  s.gpus.forEach((g, i) => c.push(card(gpuName(g), g.usage, g.temp,
-    `Mémoire ${mib(g.mem_used)} / ${mib(g.mem_total)}` + (g.power != null ? ` · ${Math.round(g.power)} W` : ''), COLORS[(i + 1) % 6])));
-  if (!s.gpus.length) c.push(card('Cartes graphiques', null, null, 'Pilote NVIDIA non détecté : lance « nvidia-smi » dans le Terminal', '#52525B'));
-  c.push(card('Mémoire vive', 100 * s.ram.used / s.ram.total, null, `${gib(s.ram.used)} / ${gib(s.ram.total)}`, '#4ADE80'));
-  c.push(card('SSD', 100 * s.disk.used / s.disk.total, s.disk.temp, `${gib(s.disk.used)} / ${gib(s.disk.total)}`, '#60A5FA'));
-  // coût : moyenne des dernières 24 h si l'historique existe, sinon la consommation actuelle
+  const c = [kpi('Processeur', Math.round(s.cpu.usage), '%', s.cpu.temp,
+    `i9-12900KF · ${s.cpu.threads} cœurs` + (s.cpu.power != null ? ` · ${Math.round(s.cpu.power)} W` : ''), sparkline(live.map(p => p.cpu), COLORS[0]))];
+  s.gpus.forEach((g, i) => c.push(kpi(gpuName(g), Math.round(g.usage ?? 0), '%', g.temp,
+    `${mib(g.mem_used)} / ${mib(g.mem_total)}` + (g.power != null ? ` · ${Math.round(g.power)} W` : ''), sparkline(live.map(p => p.gpus[i]?.[0]), COLORS[(i + 1) % 6]))));
+  if (!s.gpus.length) c.push(kpi('Cartes graphiques', '–', '', null, 'Pilote NVIDIA non détecté', barre(0)));
+  c.push(kpi('Mémoire vive', Math.round(100 * s.ram.used / s.ram.total), '%', null, `${gib(s.ram.used)} / ${gib(s.ram.total)}`, sparkline(live.map(p => p.ram), '#4ADE80')));
+  c.push(kpi('SSD', Math.round(100 * s.disk.used / s.disk.total), '%', s.disk.temp, `${gib(s.disk.used)} / ${gib(s.disk.total)}`, barre(100 * s.disk.used / s.disk.total, '#60A5FA')));
   const prix = sys?.prix_kwh ?? 0.3, kwh = sys?.kwh_jour ?? s.watts * 24 / 1000;
-  c.push(card('Consommation (estimation)', s.watts / 6, null, `≈ ${chf(kwh * prix)} / jour · ${chf(kwh * prix * 30)} / mois`, '#FFB547', `${s.watts} W`));
+  const wmax = Math.max(100, ...live.map(p => p.w || 0)) * 1.15;
+  c.push(kpi('Consommation', Math.round(s.watts), 'W', null, `≈ ${chf(kwh * prix)} / jour · ${chf(kwh * prix * 30)} / mois`, sparkline(live.map(p => p.w), '#FFB547', wmax)));
   $('cards').innerHTML = c.join('');
 }
 
@@ -329,7 +444,6 @@ function series(points) {
   } else s.push({nom: 'Serveur entier', v: points.map(p => p.w)});
   return s;
 }
-
 function drawChart() {
   const points = periode === 'live' ? live : histo;
   const s = series(points);
@@ -338,17 +452,15 @@ function drawChart() {
   const W = 600, H = 180, n = Math.max(points.length - 1, 1);
   const grid = [0.25, 0.5, 0.75].map(f => `<line x1="0" x2="${W}" y1="${H * f}" y2="${H * f}" stroke="#1F1F28" vector-effect="non-scaling-stroke"/>`).join('');
   const lines = s.map((se, i) => {
-    // une valeur manquante coupe la courbe au lieu de la faire tomber à zéro
-    const segs = [[]];
+    const segs = [[]];   // une valeur manquante coupe la courbe au lieu de la faire tomber à zéro
     se.v.forEach((v, j) => v == null ? segs.push([]) : segs[segs.length - 1].push(`${j * W / n},${H - 3 - (v / max) * (H - 6)}`));
     return segs.filter(g => g.length).map(g => `<polyline points="${g.join(' ')}" fill="none" stroke="${COLORS[i % 6]}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`).join('');
   }).join('');
   $('chart').innerHTML = grid + lines;
   $('axis').innerHTML = [max, max * .75, max / 2, max / 4, 0].map(v => `<span>${Math.round(v)}${unit}</span>`).join('');
-  $('legend').innerHTML = s.map((se, i) => `<span><span style="color:${COLORS[i % 6]}">■</span> ${esc(se.nom)}</span>`).join('');
+  $('legend').innerHTML = s.map((se, i) => `<span><i style="background:${COLORS[i % 6]}"></i>${esc(se.nom)}</span>`).join('');
   $('x-debut').textContent = periode === 'live' ? 'il y a 2 min' : points.length ? new Date(points[0].t * 1000).toLocaleString('fr-CH', {weekday: 'short', hour: '2-digit', minute: '2-digit'}) : 'pas encore de données (une mesure par minute)';
 }
-
 function tabs(id, cb) {
   $(id).querySelectorAll('button').forEach(b => b.onclick = () => {
     $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
@@ -361,18 +473,80 @@ tabs('tabs-periode', async v => { periode = v; if (v !== 'live') histo = await a
 async function refresh() {
   try {
     const s = last = await api('/api/stats');
-    const h = Math.floor(s.uptime / 3600), m = Math.floor(s.uptime % 3600 / 60);
-    $('host').textContent = `${s.host} · allumé depuis ${h >= 24 ? Math.floor(h / 24) + ' j ' : ''}${h % 24} h ${m} min`;
-    $('status').textContent = '● En ligne'; $('status').className = 'pill';
     live.push({cpu: s.cpu.usage, cpu_t: s.cpu.temp, w: s.watts, ram: 100 * s.ram.used / s.ram.total, gpus: s.gpus.map(g => [g.usage, g.temp])});
     if (live.length > 60) live.shift();
-    $('mini-cpu').textContent = pct(s.cpu.usage);
-    $('mini-cpu-bar').style.width = (s.cpu.usage || 0) + '%';
+    $('status').textContent = '● En ligne'; $('status').className = 'pill ok';
+    $('mini-cpu').textContent = pct(s.cpu.usage); $('mini-cpu-bar').style.width = (s.cpu.usage || 0) + '%';
+    $('mini-w').textContent = Math.round(s.watts) + ' W';
     if (vue === 'accueil') { cartesAccueil(s); if (periode === 'live') drawChart(); }
     if (vue === 'ia') gpusIA(s);
   } catch {
     $('status').textContent = '● Hors ligne'; $('status').className = 'pill off';
   }
+}
+
+// ---------- Bureau des IA (pixel art, d'après la maquette « Bureau des agents ») ----------
+const PERSOS = {
+  anna: {chemise: '#8B5CF6', cheveux: '#1F1712', peau: '#E9B98F'},
+  voix: {chemise: '#22D3EE', cheveux: '#B45309', peau: '#F2C29B'},
+  'homelab-comfyui': {chemise: '#EC4899', cheveux: '#7C2D12', peau: '#F2C29B'},
+  jellyfin: {chemise: '#3B82F6', cheveux: '#6B4226', peau: '#C68A5E'},
+  immich: {chemise: '#10B981', cheveux: '#111827', peau: '#8D5A3B'},
+};
+const DEFS = `<defs>
+<g id="pSit"><rect x="2" y="0" width="4" height="1" style="fill:var(--hair)"/><rect x="1" y="1" width="1" height="2" style="fill:var(--hair)"/><rect x="2" y="1" width="4" height="3" style="fill:var(--skin)"/><rect x="2" y="1" width="4" height="1" style="fill:var(--hair)"/><rect x="3" y="2" width="1" height="1" fill="#141418"/><rect x="5" y="2" width="1" height="1" fill="#141418"/><rect x="1" y="4" width="6" height="5" fill="currentColor"/><rect x="3" y="4" width="2" height="1" fill="#F5F5F5" opacity=".8"/></g>
+<g id="pSleep"><rect x="1" y="5" width="6" height="5" fill="currentColor"/><rect x="2" y="3" width="4" height="3" style="fill:var(--hair)"/><rect x="1" y="4" width="1" height="2" style="fill:var(--hair)"/><rect x="0" y="8" width="2" height="1" style="fill:var(--skin)"/><rect x="6" y="8" width="2" height="1" style="fill:var(--skin)"/></g>
+<g id="desk"><rect x="0" y="0" width="28" height="3" fill="#7A5636"/><rect x="0" y="3" width="28" height="10" fill="#5C3F27"/><rect x="2" y="5" width="24" height="1" fill="#4A321F"/><rect x="2" y="9" width="24" height="1" fill="#4A321F"/></g>
+<g id="monOff"><rect x="0" y="0" width="10" height="7" fill="#1B1B26"/><rect x="1" y="1" width="8" height="5" fill="#2A2A38"/><rect x="4" y="7" width="2" height="1" fill="#1B1B26"/></g>
+</defs>`;
+const monOn = (x, y, c) => `<g transform="translate(${x} ${y})"><rect width="10" height="7" fill="#1B1B26"/><rect x="1" y="1" width="8" height="5" fill="${c}"/><rect x="2" y="2" width="5" height="1" fill="#F5F5F5" opacity=".7"/><rect x="2" y="4" width="3" height="1" fill="#F5F5F5" opacity=".7"/><rect x="4" y="7" width="2" height="1" fill="#1B1B26"/></g>`;
+
+function scene(agents) {
+  const h = new Date().getHours(), nuit = h < 7 || h >= 19;
+  const decor = `<rect width="200" height="30" fill="#1E1C2C"/><rect y="30" width="200" height="2" fill="#2E2B40"/><rect y="32" width="200" height="48" fill="#3A2E28"/>
+    ${[42, 54, 70].map(y => `<rect y="${y}" width="200" height="1" fill="#33281F"/>`).join('')}
+    <rect x="76" y="4" width="46" height="22" fill="#3B3A52"/><rect x="78" y="6" width="20" height="18" fill="${nuit ? '#1D2A47' : '#7DB4E8'}"/><rect x="100" y="6" width="20" height="18" fill="${nuit ? '#1D2A47' : '#7DB4E8'}"/>
+    ${nuit ? '<rect x="82" y="9" width="1" height="1" fill="#FDE68A"/><rect x="92" y="14" width="1" height="1" fill="#FDE68A"/><rect x="105" y="8" width="1" height="1" fill="#FDE68A"/><rect x="110" y="10" width="4" height="4" fill="#F5F0D0"/>' : '<rect x="83" y="10" width="8" height="2" fill="#EAF4FF"/><rect x="104" y="15" width="10" height="2" fill="#EAF4FF"/><rect x="110" y="8" width="4" height="4" fill="#FDE68A"/>'}
+    <rect x="50" y="8" width="12" height="12" fill="#ECECF1"/><rect x="55" y="10" width="1" height="5" fill="#141418"/><rect x="55" y="14" width="4" height="1" fill="#141418"/>
+    <rect x="6" y="18" width="8" height="12" fill="#4B3A2A"/><rect x="4" y="8" width="5" height="10" fill="#22C55E"/><rect x="9" y="4" width="5" height="14" fill="#16A34A"/><rect x="13" y="10" width="3" height="8" fill="#22C55E"/>
+    <rect x="140" y="4" width="54" height="22" fill="#E5E7EB"/><rect x="140" y="4" width="54" height="2" fill="#9CA3AF"/>
+    <rect x="145" y="10" width="18" height="1" fill="#7C3AED"/><rect x="145" y="14" width="24" height="1" fill="#2563EB"/><rect x="145" y="18" width="14" height="1" fill="#7C3AED"/><rect x="145" y="22" width="20" height="1" fill="#0D9488"/>
+    <rect x="176" y="9" width="13" height="13" fill="#C4B5FD"/><rect class="blink" x="185" y="11" width="3" height="2" fill="#22C55E"/>`;
+  const postes = agents.map((a, i) => {
+    const d = 8 + i * 38, y = 62, p = PERSOS[a.id] || PERSOS.anna;
+    const style = `color:${p.chemise};--hair:${p.cheveux};--skin:${p.peau}`;
+    let g = '';
+    if (a.etat === 'travaille' || a.etat === 'pret') {
+      g += `<g transform="translate(${d + 15} ${y - 12})"><g class="${a.etat === 'pret' ? 'breathe' : ''}"><use href="#pSit" style="${style}"/></g>`
+        + (a.etat === 'travaille' ? `<rect class="type1" x="1" y="9" width="2" height="1" fill="${p.peau}"/><rect class="type2" x="5" y="9" width="2" height="1" fill="${p.peau}"/>` : '') + '</g>';
+      g += `<use href="#desk" transform="translate(${d} ${y})"/>` + monOn(d + 3, y - 8, a.etat === 'travaille' ? '#2DD4BF' : '#3B3A52') + `<rect x="${d + 15}" y="${y - 1}" width="9" height="1" fill="#2A2A38"/>`;
+      if (a.etat === 'travaille') g += `<g class="talk"><rect x="${d + 8}" y="${y - 28}" width="20" height="10" fill="#F4F4F5"/><rect x="${d + 16}" y="${y - 18}" width="3" height="2" fill="#F4F4F5"/>${[5, 10, 15].map(o => `<rect x="${d + 8 + o - 1}" y="${y - 24}" width="2" height="2" fill="${p.chemise}"/>`).join('')}</g>`;
+    } else if (a.etat === 'pause') {
+      g += `<g transform="translate(${d + 14} ${y - 10})"><g class="breathe"><use href="#pSleep" style="${style}"/></g></g>`;
+      g += `<use href="#desk" transform="translate(${d} ${y})"/><use href="#monOff" transform="translate(${d + 3} ${y - 8})"/>`;
+      g += `<text class="zzz" x="${d + 22}" y="${y - 14}" font-family="ui-monospace,monospace" font-size="7" fill="#C4B5FD">z</text><text class="zzz2" x="${d + 25}" y="${y - 17}" font-family="ui-monospace,monospace" font-size="9" fill="#C4B5FD">Z</text>`;
+    } else {
+      g += `<use href="#desk" transform="translate(${d} ${y})" opacity=".55"/><use href="#monOff" transform="translate(${d + 9} ${y - 8})" opacity=".55"/>`;
+    }
+    return g + `<rect x="${d + 2}" y="${y + 14}" width="24" height="2" fill="#000" opacity=".25"/>`;
+  }).join('');
+  const resume = agents.map(a => `${a.nom} : ${a.detail}`).join(', ');
+  return `<div class="office"><svg viewBox="0 0 800 320" role="img" aria-label="Bureau des IA. ${esc(resume)}">${DEFS}<g class="px" transform="scale(4)">${decor}${postes}</g></svg></div>
+    <div class="agents" style="margin-top:10px">${agents.map(a => `<div class="agent"><span class="sw" style="background:${(PERSOS[a.id] || PERSOS.anna).chemise}"></span><div><b>${esc(a.nom)} <span class="small">· ${esc(a.role)}</span></b><span class="${a.etat}">${esc(a.detail)}</span></div></div>`).join('')}</div>`;
+}
+
+async function loadBureau() {
+  let b; try { b = await api('/api/bureau'); } catch { return; }
+  const html = scene(b.agents);
+  // une seule copie à la fois (les <defs> du dessin ont des identifiants)
+  $('bureau-accueil').innerHTML = vue === 'accueil' ? html : '';
+  $('bureau-ia').innerHTML = vue === 'ia' ? html : '';
+  if (vue !== 'accueil') return;
+  const travaillent = b.agents.filter(a => a.etat === 'travaille').length, s = b.services;
+  $('resume').textContent = (s.pannes.length ? `${s.pannes.length} service en panne` : 'Tout tourne') + ` · ${s.actifs} services en marche · ` + (travaillent ? `${travaillent} IA au travail` : 'les IA se reposent');
+  $('svc-resume').innerHTML = `<a href="#services">${s.actifs}/${s.total} services</a>`;
+  $('alertes').innerHTML = b.alertes.length ? b.alertes.map(m => `<div class="alerte">${icon('bolt', 'currentColor').replace('<svg', '<svg width="16" height="16"')}<span>${esc(m)}</span></div>`).join('')
+    : '<div class="item"><span class="dot active"></span><span class="grow">Rien à signaler</span><span class="small">températures, disque et services OK</span></div>';
 }
 
 async function refreshSysteme() {
@@ -381,48 +555,47 @@ async function refreshSysteme() {
   $('pill-maj').hidden = !sys.redemarrage;
   if (vue !== 'systeme') return;
   $('eco').checked = sys.eco;
-  $('maj-etat').textContent = sys.maj_en_cours ? 'mise à jour en cours…' : sys.redemarrage ? 'redémarrage conseillé' : 'à jour';
-  $('maj-etat').className = 'pill' + (sys.maj_en_cours || sys.redemarrage ? ' warn' : '');
+  $('maj-etat').textContent = sys.maj_en_cours ? 'en cours…' : sys.redemarrage ? 'redémarrage conseillé' : 'à jour';
+  $('maj-etat').className = 'pill ' + (sys.maj_en_cours || sys.redemarrage ? 'warn' : 'ok');
   $('maj-btn').disabled = sys.maj_en_cours;
   $('maj-journal').hidden = !sys.journal_maj; $('maj-journal').textContent = sys.journal_maj;
   $('ntfy-sujet').textContent = sys.ntfy;
   if (document.activeElement !== $('prix')) $('prix').value = sys.prix_kwh;
-  $('conso-jour').textContent = sys.kwh_jour ? `Dernières 24 h : ${sys.kwh_jour.toLocaleString('fr-CH')} kWh ≈ ${chf(sys.kwh_jour * sys.prix_kwh)}.` : '';
+  $('conso-jour').textContent = sys.kwh_jour ? `Dernières 24 h : ${sys.kwh_jour.toLocaleString('fr-CH')} kWh, soit ${chf(sys.kwh_jour * sys.prix_kwh)}.` : '';
 }
 
 // ---------- Services et applications ----------
 const APPS = {
-  anna: ['🤖', 'Ton IA : discussion, voix, caméra.', '#8B5CF6'],
-  'homelab-comfyui': ['🎨', 'Génère des images (carte RTX 5050). Libère la mémoire d\'Anna au démarrage.', '#F472B6'],
-  jellyfin: ['🎬', 'Tes films et séries en streaming sur tous tes appareils.', '#60A5FA'],
-  immich: ['📷', 'Tes photos : sauvegarde du téléphone et recherche par l\'IA.', '#2DD4BF'],
-  vaultwarden: ['🔐', 'Gestionnaire de mots de passe (application Bitwarden).', '#4ADE80'],
-  adguard: ['🛡️', 'Bloque les pubs et les traqueurs sur tous tes appareils.', '#FFB547'],
+  anna: ['chat', 'Ton IA : discussion, voix, caméra.', '#8B5CF6'],
+  'homelab-comfyui': ['brush', 'Génère des images sur la RTX 5050. Libère la mémoire d\'Anna au démarrage.', '#EC4899'],
+  jellyfin: ['film', 'Tes films et séries en streaming.', '#60A5FA'],
+  navidrome: ['music', 'Ta musique en streaming, comme Spotify.', '#F97316'],
+  immich: ['photo', 'Tes photos : sauvegarde du téléphone, recherche par l\'IA.', '#2DD4BF'],
+  vaultwarden: ['key', 'Gestionnaire de mots de passe (appli Bitwarden).', '#4ADE80'],
+  adguard: ['shield', 'Bloque les pubs et les traqueurs partout.', '#FFB547'],
 };
-const NOMS = {anna: 'Anna', 'homelab-comfyui': 'ComfyUI', jellyfin: 'Jellyfin', immich: 'Immich', vaultwarden: 'Vaultwarden', adguard: 'AdGuard Home'};
+const NOMS = {anna: 'Anna', 'homelab-comfyui': 'ComfyUI', jellyfin: 'Jellyfin', navidrome: 'Navidrome', immich: 'Immich', vaultwarden: 'Vaultwarden', adguard: 'AdGuard Home'};
 const ETATS = {active: 'en marche', inactive: 'arrêté', failed: 'en panne', activating: 'démarrage…', deactivating: 'arrêt…'};
 const CRITIQUES = {'homelab-dashboard': 1, tailscaled: 1, NetworkManager: 1};
 let services = [];
 
 async function action(id, act, btn) {
-  if (act !== 'start' && CRITIQUES[id] && !confirm('Attention : tu risques de perdre l\'accès au serveur à distance pendant un moment. Continuer ?')) return;
+  if (act !== 'start' && CRITIQUES[id] && !confirm('Tu risques de perdre l\'accès au serveur à distance pendant un moment. Continuer ?')) return;
   if (act === 'stop' && !CRITIQUES[id] && !confirm('Arrêter ce service ?')) return;
   btn.disabled = true; btn.textContent = '…';
   const r = await api('/api/service', {id, action: act}).catch(() => null);
   if (r && !r.ok) alert('Échec :\n' + r.sortie);
   loadServices();
 }
-function boutons(s) {
-  return s.etat === 'active'
-    ? `<button class="btn ghost small" data-act="restart">Redémarrer</button><button class="btn ghost small" data-act="stop">Arrêter</button>`
-    : `<button class="btn small" data-act="start">Démarrer</button>`;
-}
+const boutons = s => s.etat === 'active'
+  ? `<button class="btn sm" data-act="restart">Redémarrer</button><button class="btn sm" data-act="stop">Arrêter</button>`
+  : `<button class="btn sm primary" data-act="start">Démarrer</button>`;
 async function loadServices() {
   try { services = await api('/api/services'); } catch { return; }
-  $('svc-list').innerHTML = services.map(s => `<div class="svc" data-id="${s.id}">
-      <span class="dot ${s.etat}"></span><span class="nom">${esc(s.nom)}</span><span class="small">${ETATS[s.etat] || s.etat}</span>
-      <div class="row">${boutons(s)}<button class="btn ghost small" data-journal aria-expanded="false">Journal</button></div></div>`).join('');
-  $('svc-list').querySelectorAll('.svc').forEach(el => {
+  $('svc-list').innerHTML = services.map(s => `<div class="item" data-id="${s.id}">
+      <span class="dot ${s.etat}"></span><div class="grow"><span class="nom">${esc(s.nom)}</span> <span class="small">· ${ETATS[s.etat] || s.etat}</span></div>
+      <div class="row">${boutons(s)}<button class="btn sm" data-journal aria-expanded="false">Journal</button></div></div>`).join('');
+  $('svc-list').querySelectorAll('.item').forEach(el => {
     el.querySelectorAll('[data-act]').forEach(b => b.onclick = () => action(el.dataset.id, b.dataset.act, b));
     el.querySelector('[data-journal]').onclick = async e => {
       const old = el.querySelector('pre');
@@ -437,25 +610,26 @@ async function loadServices() {
 }
 function drawApps() {
   const par = Object.fromEntries(services.map(s => [s.id, s]));
-  $('apps').innerHTML = Object.entries(APPS).map(([id, [ico, desc, col]]) => {
+  $('apps').innerHTML = Object.entries(APPS).map(([id, [ic, desc, col]]) => {
     const s = par[id];
-    return `<div class="card appcard" data-id="${id}">
-      <div class="row"><span class="ico" style="background:${col}22">${ico}</span><div><h2>${NOMS[id]}</h2><span class="small"><span class="dot ${s?.etat || ''}" style="display:inline-block;margin-right:6px"></span>${s ? ETATS[s.etat] || s.etat : 'pas encore installé'}</span></div></div>
+    return `<div class="card" data-id="${id}">
+      <div class="row" style="gap:12px;flex-wrap:nowrap"><span class="app-ico" style="background:${col}1F">${icon(ic, col)}</span>
+        <div class="grow" style="min-width:0"><h2>${NOMS[id]}</h2><span class="small"><span class="dot ${s?.etat || ''}" style="margin-right:6px"></span>${s ? ETATS[s.etat] || s.etat : 'pas installé'}</span></div></div>
       <p class="note">${desc}</p>
-      <div class="row">${s ? (s.etat === 'active' ? `<a class="btn" href="${url(s.https, s.local)}" target="_blank" rel="noopener">Ouvrir ↗</a>` : '') + boutons(s)
-        : '<span class="note">Installe-le avec <code>sudo bash ~/serveur/apps/install.sh</code></span>'}</div></div>`;
+      <div class="row" style="margin-top:auto">${s ? (s.etat === 'active' && s.https ? `<a class="btn primary" href="${url(s.https, s.local)}" target="_blank" rel="noopener">Ouvrir ↗</a>` : '') + boutons(s)
+        : `<span class="small">Installer : <code>${id === 'anna' ? 'sudo bash ~/serveur/nova/2-anna.sh' : 'sudo bash ~/serveur/apps/install.sh ' + id.replace('homelab-', '')}</code></span>`}</div></div>`;
   }).join('');
-  $('apps').querySelectorAll('.appcard').forEach(el => el.querySelectorAll('[data-act]').forEach(b => b.onclick = () => action(el.dataset.id, b.dataset.act, b)));
+  $('apps').querySelectorAll('[data-id]').forEach(el => el.querySelectorAll('[data-act]').forEach(b => b.onclick = () => action(el.dataset.id, b.dataset.act, b)));
 }
 
 // ---------- Processus ----------
 async function loadProcessus() {
   let p; try { p = await api('/api/processus'); } catch { return; }
-  $('proc-list').innerHTML = p.map(x => `<tr><td>${esc(x.nom)} <span class="small">${x.pid}</span></td><td>${esc(x.user)}</td>
+  $('proc-list').innerHTML = p.map(x => `<tr><td>${esc(x.nom)} <span class="small">${x.pid}</span></td><td class="small">${esc(x.user)}</td>
     <td class="num">${x.cpu.toLocaleString('fr-CH')} %</td><td class="num">${mib(x.ram / 1048576)}</td><td class="num">${x.vram ? mib(x.vram) : ''}</td>
-    <td class="num"><button class="btn ghost small" data-pid="${x.pid}" data-nom="${esc(x.nom)}" aria-label="Arrêter ${esc(x.nom)}">Arrêter</button></td></tr>`).join('');
+    <td class="num"><button class="btn sm" data-pid="${x.pid}" data-nom="${esc(x.nom)}" aria-label="Arrêter ${esc(x.nom)}">Arrêter</button></td></tr>`).join('');
   $('proc-list').querySelectorAll('[data-pid]').forEach(b => b.onclick = async () => {
-    if (!confirm(`Arrêter « ${b.dataset.nom} » (n° ${b.dataset.pid}) ? S'il fait partie d'un service, celui-ci peut redémarrer tout seul.`)) return;
+    if (!confirm(`Arrêter « ${b.dataset.nom} » (n° ${b.dataset.pid}) ? S'il fait partie d'un service, il peut redémarrer tout seul.`)) return;
     const r = await api('/api/tuer', {pid: +b.dataset.pid});
     if (!r.ok) alert('Échec : ' + r.sortie);
     loadProcessus();
@@ -464,7 +638,7 @@ async function loadProcessus() {
 
 // ---------- Système ----------
 document.querySelectorAll('[data-alim]').forEach(b => b.onclick = async () => {
-  const txt = {reboot: 'Redémarrer le serveur ? Il revient dans 1 à 2 minutes.', suspend: 'Mettre le serveur en veille ? Tu ne pourras plus le joindre à distance jusqu\'à ce qu\'il soit réveillé (bouton d\'allumage).', poweroff: 'Éteindre le serveur ? Il faudra appuyer sur son bouton pour le rallumer.'}[b.dataset.alim];
+  const txt = {reboot: 'Redémarrer le serveur ? Il revient dans 1 à 2 minutes.', suspend: 'Mettre le serveur en veille ? Il sera injoignable jusqu\'à ce qu\'on appuie sur son bouton.', poweroff: 'Éteindre le serveur ? Il faudra appuyer sur son bouton pour le rallumer.'}[b.dataset.alim];
   if (!confirm(txt)) return;
   await api('/api/alimentation', {action: b.dataset.alim});
   $('status').textContent = '● ' + b.textContent + '…'; $('status').className = 'pill warn';
@@ -475,27 +649,19 @@ $('eco').onchange = async e => {
   $('eco-msg').textContent = r.ok ? (e.target.checked ? 'Mode éco activé.' : 'Pleine puissance.') : 'Échec : ' + r.sortie;
   refreshSysteme();
 };
-$('maj-btn').onclick = async () => {
-  const r = await api('/api/maj', {});
-  if (!r.ok) alert(r.sortie);
-  setTimeout(refreshSysteme, 1500);
-};
+$('maj-btn').onclick = async () => { const r = await api('/api/maj', {}); if (!r.ok) alert(r.sortie); setTimeout(refreshSysteme, 1500); };
 $('ntfy-test').onclick = async () => {
   const r = await api('/api/alerte-test', {});
   $('ntfy-msg').textContent = r.ok ? 'Envoyé : regarde ton téléphone.' : 'Échec de l\'envoi (pas d\'internet ?).';
 };
-$('prix-form').onsubmit = async e => {
-  e.preventDefault();
-  await api('/api/reglages', {prix_kwh: parseFloat($('prix').value) || 0});
-  refreshSysteme();
-};
+$('prix-form').onsubmit = async e => { e.preventDefault(); await api('/api/reglages', {prix_kwh: parseFloat($('prix').value) || 0}); refreshSysteme(); };
 
 // ---------- Commandes ----------
 let favoris = [];
 async function loadFavoris() {
   favoris = await api('/api/favoris');
-  $('fav-list').innerHTML = favoris.map((f, i) => `<span class="row" style="gap:0"><button class="btn ghost" data-i="${i}" title="${esc(f.commande)}" style="border-radius:10px 0 0 10px">${esc(f.nom)}</button><button class="btn ghost" data-suppr="${i}" aria-label="Retirer ${esc(f.nom)} des favoris" style="border-radius:0 10px 10px 0;border-left:0;padding:0 10px;color:#71717A">×</button></span>`).join('') || '<span class="note">Aucun favori.</span>';
-  $('fav-list').querySelectorAll('[data-i]').forEach(b => b.onclick = () => lancer(favoris[b.dataset.i].commande, favoris[b.dataset.i].nom));
+  $('fav-list').innerHTML = favoris.map((f, i) => `<span class="row" style="gap:0"><button class="btn" data-n="${i}" title="${esc(f.commande)}" style="border-radius:11px 0 0 11px">${esc(f.nom)}</button><button class="btn" data-suppr="${i}" aria-label="Retirer ${esc(f.nom)}" style="border-radius:0 11px 11px 0;border-left:0;padding:0 10px;color:var(--dim)">×</button></span>`).join('') || '<span class="note">Aucun favori.</span>';
+  $('fav-list').querySelectorAll('[data-n]').forEach(b => b.onclick = () => lancer(favoris[b.dataset.n].commande, favoris[b.dataset.n].nom));
   $('fav-list').querySelectorAll('[data-suppr]').forEach(b => b.onclick = async () => {
     if (!confirm(`Retirer « ${favoris[b.dataset.suppr].nom} » ?`)) return;
     favoris.splice(+b.dataset.suppr, 1);
@@ -504,10 +670,10 @@ async function loadFavoris() {
 }
 async function lancer(commande, nom) {
   $('cmd-titre').textContent = (nom ? nom + ' · ' : '') + commande;
-  $('cmd-sortie').textContent = 'En cours…'; $('cmd-code').textContent = '';
+  $('cmd-sortie').textContent = 'En cours…'; $('cmd-code').innerHTML = '';
   const r = await api('/api/commande', {commande});
   $('cmd-sortie').textContent = r.sortie || '(aucune sortie)';
-  $('cmd-code').innerHTML = r.code === 0 ? '<span class="pill">réussie</span>' : `<span class="pill off">code ${r.code}</span>`;
+  $('cmd-code').innerHTML = r.code === 0 ? '<span class="pill ok">réussie</span>' : `<span class="pill off">code ${r.code}</span>`;
 }
 $('cmd-form').onsubmit = e => { e.preventDefault(); if ($('cmd').value.trim()) lancer($('cmd').value.trim()); };
 $('cmd-save').onclick = async () => {
@@ -520,16 +686,18 @@ $('cmd-save').onclick = async () => {
 
 // ---------- IA ----------
 function gpusIA(s) {
-  $('ia-gpus').innerHTML = s.gpus.map((g, i) => card(gpuName(g) + ' · mémoire', 100 * g.mem_used / g.mem_total, g.temp, `${mib(g.mem_used)} / ${mib(g.mem_total)} · calcul ${pct(g.usage)}`, COLORS[(i + 1) % 6], mib(g.mem_used))).join('');
+  $('ia-gpus').innerHTML = s.gpus.map((g, i) => kpi(gpuName(g) + ' · mémoire', mib(g.mem_used), '', g.temp,
+    `sur ${mib(g.mem_total)} · calcul ${pct(g.usage)}`, barre(100 * g.mem_used / g.mem_total, COLORS[(i + 1) % 6]))).join('');
 }
 async function loadIA() {
+  loadBureau();
   let d; try { d = await api('/api/ia'); } catch { return; }
   $('ia-erreur').textContent = d.erreur || '';
-  $('ia-charges').innerHTML = d.charges.length ? d.charges.map(m => `<div class="svc"><span class="dot active"></span><span class="nom">${esc(m.nom)}</span>
-      <span class="small">${gib(m.vram)} dans les cartes graphiques${m.vram < m.taille ? ` · ${Math.round(100 * (1 - m.vram / m.taille))} % sur le processeur (plus lent)` : ' · 100 % carte graphique'}${m.jusqua ? ' · libéré tout seul à ' + new Date(m.jusqua).toLocaleTimeString('fr-CH', {hour: '2-digit', minute: '2-digit'}) : ''}</span>
-      <div class="row"><button class="btn ghost small" data-liberer="${esc(m.nom)}">Libérer la mémoire</button></div></div>`).join('')
-    : '<p class="note">Aucun modèle chargé : il se charge tout seul quand Anna en a besoin.</p>';
-  $('ia-installes').innerHTML = d.installes.map(m => `<tr><td>${esc(m.nom)}</td><td class="num">${gib(m.taille)}</td><td class="num"><button class="btn ghost small" data-suppr="${esc(m.nom)}" aria-label="Supprimer ${esc(m.nom)}">Supprimer</button></td></tr>`).join('');
+  $('ia-charges').innerHTML = d.charges.length ? d.charges.map(m => `<div class="item"><span class="dot active"></span><div class="grow"><span class="nom">${esc(m.nom)}</span><br>
+      <span class="small">${gib(m.vram)} en carte graphique${m.vram < m.taille ? ` · ${Math.round(100 * (1 - m.vram / m.taille))} % sur le processeur (plus lent)` : ''}${m.jusqua ? ' · libéré à ' + new Date(m.jusqua).toLocaleTimeString('fr-CH', {hour: '2-digit', minute: '2-digit'}) : ''}</span></div>
+      <button class="btn sm" data-liberer="${esc(m.nom)}">Libérer</button></div>`).join('')
+    : '<p class="note">Aucun modèle chargé : il se charge tout seul au premier message à Anna.</p>';
+  $('ia-installes').innerHTML = d.installes.map(m => `<tr><td>${esc(m.nom)}</td><td class="num">${gib(m.taille)}</td><td class="num"><button class="btn sm" data-suppr="${esc(m.nom)}" aria-label="Supprimer ${esc(m.nom)}">Supprimer</button></td></tr>`).join('');
   const dl = d.telechargement;
   $('ia-dl').hidden = !dl.modele;
   if (dl.modele) { $('ia-dl-txt').textContent = `${dl.modele} : ${dl.statut}`; $('ia-dl-pct').textContent = dl.pourcent + ' %'; $('ia-dl-bar').style.width = dl.pourcent + '%'; }
@@ -554,8 +722,8 @@ async function wifiList() {
     const w = await api('/api/wifi');
     $('wifi-msg').textContent = w.erreur || w.message;
     list.innerHTML = w.reseaux.length ? w.reseaux.map((r, i) => `<div>
-      <button class="net" type="button" data-i="${i}" aria-expanded="false">${r.securise ? '🔒' : '🔓'} ${esc(r.ssid)}${r.actif ? ' <span class="pill">connecté</span>' : ''}<span class="sig">${r.signal} %</span></button>
-      <form class="wifi-form" hidden><input type="password" placeholder="${r.securise ? 'Mot de passe (vide si déjà enregistré)' : 'Réseau ouvert'}" aria-label="Mot de passe de ${esc(r.ssid)}" autocomplete="off" ${r.securise ? '' : 'disabled'}><button class="btn">Se connecter</button></form></div>`).join('')
+      <button class="net" type="button" aria-expanded="false">${icon('wifi', r.securise ? '#A1A1AA' : '#FFB547').replace('<svg', '<svg width="18" height="18"')}<span>${esc(r.ssid)}${r.securise ? '' : ' <span class="small">· ouvert</span>'}</span>${r.actif ? ' <span class="pill ok">connecté</span>' : ''}<span class="sig">${r.signal} %</span></button>
+      <form class="wifi-form" hidden><input type="password" placeholder="${r.securise ? 'Mot de passe (vide si déjà enregistré)' : 'Réseau ouvert'}" aria-label="Mot de passe de ${esc(r.ssid)}" autocomplete="off" ${r.securise ? '' : 'disabled'}><button class="btn primary">Se connecter</button></form></div>`).join('')
       : 'Aucun réseau trouvé.';
     list.querySelectorAll('.net').forEach(b => b.onclick = () => {
       const f = b.nextElementSibling; f.hidden = !f.hidden; b.setAttribute('aria-expanded', !f.hidden);
@@ -574,11 +742,11 @@ async function wifiList() {
 $('wifi-scan').onclick = wifiList;
 
 // ---------- Navigation ----------
-// Les terminaux et le bureau sont créés à la première ouverture puis gardés, pour ne pas perdre la session.
+// Terminaux et bureau à distance : créés à la première ouverture puis gardés, pour ne pas perdre la session.
 const FRAMES = {terminal: ['/term/', 'Terminal'], claude: ['/term/?arg=claude', 'Claude Code'],
   bureau: ['/bureau/vnc.html?autoconnect=1&reconnect=1&resize=remote&path=bureau/websockify', 'Bureau à distance']};
-const CHARGER = {services: loadServices, applications: loadServices, processus: loadProcessus, ia: loadIA, systeme: refreshSysteme, wifi: wifiList, commandes: loadFavoris};
-const RAFRAICHIR = {services: 5000, applications: 5000, processus: 3000, ia: 3000, systeme: 5000};
+const CHARGER = {accueil: loadBureau, services: loadServices, applications: loadServices, processus: loadProcessus, ia: loadIA, systeme: refreshSysteme, wifi: wifiList, commandes: loadFavoris};
+const RAFRAICHIR = {accueil: 5000, services: 5000, applications: 5000, processus: 3000, ia: 4000, systeme: 5000};
 let vue = 'accueil', minuteur;
 function show() {
   vue = location.hash.slice(1) || 'accueil';
@@ -591,10 +759,12 @@ function show() {
   if (CHARGER[vue]) { CHARGER[vue](); if (RAFRAICHIR[vue]) minuteur = setInterval(CHARGER[vue], RAFRAICHIR[vue]); }
   if (vue === 'accueil' && last) { cartesAccueil(last); drawChart(); }
   if (vue === 'ia' && last) gpusIA(last);
+  window.scrollTo(0, 0);
 }
 $('bureau-plein').onclick = () => $('view-bureau').querySelector('iframe')?.requestFullscreen();
 
-if (HTTPS) $('lien-anna').href = `https://${location.hostname}:8443/`;
+const lienAnna = HTTPS ? `https://${location.hostname}:8443/` : 'http://localhost:8000/';
+$('lien-anna').href = $('raccourci-anna').href = lienAnna;
 const hour = new Date().getHours();
 $('hello').textContent = hour < 6 || hour >= 18 ? 'Bonsoir.' : 'Bonjour.';
 window.addEventListener('hashchange', show);

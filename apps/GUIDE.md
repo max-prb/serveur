@@ -1,6 +1,6 @@
 # Guide des applications du serveur
 
-AdGuard Home · Jellyfin · Immich · Vaultwarden
+AdGuard Home · Jellyfin · Navidrome · Immich · Vaultwarden
 
 ## Avant tout
 
@@ -10,12 +10,13 @@ AdGuard Home · Jellyfin · Immich · Vaultwarden
   ```bash
   sudo bash ~/serveur/apps/install.sh jellyfin
   ```
-  Remplace `jellyfin` par `immich`, `vaultwarden` ou `adguard`.
+  Remplace `jellyfin` par `navidrome`, `immich`, `vaultwarden` ou `adguard`.
 
 | Application | Adresse |
 |---|---|
 | AdGuard Home | https://homelab.tail3c5dc9.ts.net:3001 |
 | Jellyfin | https://homelab.tail3c5dc9.ts.net:8920 |
+| Navidrome | https://homelab.tail3c5dc9.ts.net:4534 |
 | Immich | https://homelab.tail3c5dc9.ts.net:2284 |
 | Vaultwarden | https://homelab.tail3c5dc9.ts.net:8223 |
 
@@ -112,7 +113,48 @@ Va dans **menu ☰ > Tableau de bord > Lecture > Transcodage** et règle :
 
 ---
 
-## 3. Immich : tes photos
+## 3. Navidrome : ta musique, comme Spotify
+
+C'est ton propre Spotify : ta musique est sur le serveur, et tu l'écoutes en streaming sur ton téléphone, avec playlists, pochettes, paroles et écoute hors ligne.
+
+### Installer
+
+```bash
+sudo bash ~/serveur/apps/install.sh navidrome
+```
+
+### Première configuration
+
+Ouvre **https://homelab.tail3c5dc9.ts.net:4534**. La première visite crée le **compte administrateur** : choisis un nom et un mot de passe.
+
+### Ajouter ta musique
+
+1. Avec **WinSCP**, glisse tes albums dans `/srv/medias/musique` (mêmes réglages que pour Jellyfin).
+2. Range-les comme ça : `musique/Artiste/Album (Année)/01 - Titre.flac` (ou `.mp3`).
+3. Navidrome scanne tout seul toutes les heures. Pour lancer le scan tout de suite : menu ⋮ en haut à droite > **Lancer le scan**.
+
+**D'où vient la musique ?** De tes CD (que tu copies avec **Exact Audio Copy** sous Windows) ou de tes achats en téléchargement sans DRM : **Bandcamp**, **Qobuz**, **7digital**. Un album acheté une fois t'appartient pour toujours. Souvent, une partie de l'argent va directement à l'artiste.
+
+### Écouter sur ton téléphone
+
+Navidrome parle la langue « Subsonic » : beaucoup d'applis marchent avec. Les réglages sont toujours les mêmes :
+- Serveur : `https://homelab.tail3c5dc9.ts.net:4534`
+- Utilisateur et mot de passe : ceux de ton compte Navidrome
+
+| Téléphone | Appli conseillée | Prix |
+|---|---|---|
+| Android | **Symfonium** (la plus agréable, proche de Spotify) | environ 5 CHF une fois, essai gratuit |
+| Android | **Tempo** ou **Ultrasonic** | gratuites |
+| iPhone | **Amperfy** | gratuite |
+| iPhone | **Substreamer** ou **play:Sub** | gratuite / payante |
+
+Pense à activer **le téléchargement hors ligne** des playlists dans l'appli : elles restent écoutables sans réseau, et même quand le serveur dort.
+
+**Astuce :** Jellyfin sait aussi lire la musique (appli **Finamp**). Navidrome est simplement plus agréable pour la musique.
+
+---
+
+## 4. Immich : tes photos
 
 C'est une alternative à Google Photos : tes photos de téléphone sont sauvegardées automatiquement sur le serveur. L'IA permet de chercher (« plage », « chien », « gâteau d'anniversaire ») et reconnaît les visages.
 
@@ -144,7 +186,7 @@ Sur le site, clique sur **Téléverser** (en haut à droite), puis glisse tes do
 
 ---
 
-## 4. Vaultwarden : tes mots de passe
+## 5. Vaultwarden : tes mots de passe
 
 C'est un gestionnaire de mots de passe compatible avec les applications **Bitwarden** (gratuites). Tous tes mots de passe sont chiffrés sur ton serveur, et remplis automatiquement sur ton téléphone et ton PC.
 

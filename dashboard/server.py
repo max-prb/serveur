@@ -44,6 +44,7 @@ SERVICES = [
     ("immich", "Immich", "docker", 2284, 2283),
     ("vaultwarden", "Vaultwarden", "docker", 8223, 8222),
     ("adguard", "AdGuard Home", "docker", 3001, 3000),
+    ("navidrome", "Navidrome", "docker", 4534, 4533),
 ]
 SERVICE_IDS = {s[0] for s in SERVICES}
 
@@ -339,6 +340,74 @@ def liberer_ia():
             ollama("/api/generate", {"model": m["nom"], "keep_alive": 0}, timeout=30).close()
         except OSError:
             pass
+
+
+# ---------- Bureau des IA : l'état de chaque IA du serveur, pour les personnages en pixel art ----------
+
+def procs_gpu():
+    """Programmes qui utilisent une carte graphique : [(ligne de commande, numéro de carte)]."""
+    uuids = {u.strip(): i for i, u in enumerate(run(["nvidia-smi", "--query-gpu=uuid", "--format=csv,noheader"]).split())}
+    out = []
+    for l in run(["nvidia-smi", "--query-compute-apps=pid,gpu_uuid", "--format=csv,noheader"]).splitlines():
+        p = [x.strip() for x in l.split(",")]
+        if len(p) == 2 and p[0].isdigit():
+            try:
+                cmd = Path(f"/proc/{p[0]}/cmdline").read_bytes().replace(b"\0", b" ").decode(errors="replace")
+            except OSError:
+                cmd = ""
+            out.append((cmd, uuids.get(p[1])))
+    return out
+
+
+def agents(etats, gpus_, charges, procs):
+    """travaille / pret / pause / absent, à partir de ce que le serveur sait vraiment (services, modèles, cartes)."""
+    etat = {e["id"]: e["etat"] for e in etats}
+    usage = lambda mot: max((g["usage"] or 0 for g in gpus_ if mot in g["name"]), default=0)
+    ollama_charge = bool(charges)
+    anna_travaille = ollama_charge and sum(g["usage"] or 0 for g in gpus_) / max(len(gpus_), 1) >= 20
+    voix = any("chatterbox" in c for c, _ in procs)
+    out = []
+
+    def ajoute(id, nom, role, e, detail):
+        out.append({"id": id, "nom": nom, "role": role, "etat": e, "detail": detail})
+    if "anna" not in etat:
+        ajoute("anna", "Anna", "Qwen 27B", "absent", "pas installée")
+    elif etat["anna"] != "active":
+        ajoute("anna", "Anna", "Qwen 27B", "pause", "service arrêté")
+    elif anna_travaille:
+        ajoute("anna", "Anna", "Qwen 27B", "travaille", "réfléchit")
+    elif ollama_charge:
+        ajoute("anna", "Anna", "Qwen 27B", "pret", "modèle chargé, prête")
+    else:
+        ajoute("anna", "Anna", "Qwen 27B", "pause", "modèle en veille")
+    if etat.get("anna") != "active":
+        ajoute("voix", "Voix", "Chatterbox", "pause", "Anna est arrêtée")
+    elif voix:
+        ajoute("voix", "Voix", "Chatterbox", "travaille" if usage("4070") >= 30 and not anna_travaille else "pret",
+               "parle" if usage("4070") >= 30 and not anna_travaille else "prête à parler")
+    else:
+        ajoute("voix", "Voix", "Piper / Chatterbox", "pause", "se charge au premier message")
+    for id, nom, role, mot, verbe in (("homelab-comfyui", "ComfyUI", "images", "5050", "dessine"),
+                                      ("jellyfin", "Jellyfin", "vidéos", None, "convertit une vidéo"),
+                                      ("immich", "Immich", "photos", None, "range les photos")):
+        if id not in etat:
+            ajoute(id, nom, role, "absent", "pas installé")
+        elif etat[id] != "active":
+            ajoute(id, nom, role, "pause", "arrêté")
+        elif (mot and usage(mot) >= 30) or (id == "jellyfin" and any("ffmpeg" in c for c, _ in procs)):
+            ajoute(id, nom, role, "travaille", verbe)
+        else:
+            ajoute(id, nom, role, "pret", "en attente")
+    return out
+
+
+def bureau():
+    etats, g = etats_services(), gpus()
+    s = stats("bureau")
+    return {"agents": agents(etats, g, ia()["charges"], procs_gpu()),
+            "alertes": [m for _, m in alertes(s, etats)],
+            "services": {"actifs": sum(e["etat"] == "active" for e in etats), "total": len(etats),
+                         "pannes": [e["nom"] for e in etats if e["etat"] == "failed"]}}
 
 
 # ---------- Processus ----------
@@ -651,6 +720,7 @@ GET_ROUTES = {
     "/api/services": lambda h: etats_services(),
     "/api/systeme": lambda h: systeme(),
     "/api/ia": lambda h: ia(),
+    "/api/bureau": lambda h: bureau(),
     "/api/processus": lambda h: processus(),
     "/api/wifi": lambda h: wifi(),
     "/api/favoris": lambda h: reglages()["favoris"],

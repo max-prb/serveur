@@ -173,6 +173,18 @@ class T(unittest.TestCase):
         r = urllib.request.urlopen(f"http://127.0.0.1:{PORT}/manifest.webmanifest")
         self.assertEqual(json.load(r)["start_url"], "/")
 
+    def test_agents_du_bureau(self):
+        sys.path.insert(0, str(HERE)); os.environ.setdefault("HL_PASS", "x")
+        import server
+        g = [{"name": "NVIDIA GeForce RTX 4070", "usage": 60}, {"name": "NVIDIA GeForce RTX 5050", "usage": 40}]
+        etats = [{"id": "anna", "etat": "active"}, {"id": "homelab-comfyui", "etat": "inactive"}, {"id": "jellyfin", "etat": "active"}]
+        a = {x["id"]: x["etat"] for x in server.agents(etats, g, [{"nom": "qwen"}], [("python chatterbox.py", 0), ("/usr/lib/jellyfin-ffmpeg/ffmpeg", 0)])}
+        self.assertEqual(a, {"anna": "travaille", "voix": "pret", "homelab-comfyui": "pause", "jellyfin": "travaille", "immich": "absent"})
+        calme = [{"name": "RTX 4070", "usage": 0}, {"name": "RTX 5050", "usage": 0}]
+        a = {x["id"]: x["etat"] for x in server.agents(etats, calme, [], [])}
+        self.assertEqual((a["anna"], a["voix"], a["jellyfin"]), ("pause", "pause", "pret"))
+        self.assertIn("agents", json.load(self.get("/api/bureau")))
+
     def test_historique_et_alertes(self):
         sys.path.insert(0, str(HERE)); os.environ.setdefault("HL_PASS", "x")
         import server

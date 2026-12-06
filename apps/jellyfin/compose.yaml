@@ -1,0 +1,15 @@
+# Films et séries. Les vidéos se convertissent sur la RTX 4070 (NVENC) quand l'appareil ne sait pas les lire.
+services:
+  jellyfin:
+    image: jellyfin/jellyfin
+    restart: unless-stopped
+    runtime: nvidia
+    ports: ["127.0.0.1:8096:8096"]   # local seulement : Tailscale fait l'accès https
+    environment:
+      - JELLYFIN_PublishedServerUrl=https://${DNS}:8920
+      - NVIDIA_VISIBLE_DEVICES=${GPU}
+      - NVIDIA_DRIVER_CAPABILITIES=all
+    volumes:
+      - ./config:/config
+      - ./cache:/cache
+      - /srv/medias:/media

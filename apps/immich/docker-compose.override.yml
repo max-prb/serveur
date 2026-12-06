@@ -1,0 +1,6 @@
+# Ajouté au fichier officiel d'Immich : le site n'écoute qu'en local (Tailscale fait l'accès https).
+# Sans ça, Docker l'ouvrirait à tout le réseau de la maison en passant à côté du pare-feu.
+services:
+  immich-server:
+    ports: !override
+      - "127.0.0.1:2283:2283"

@@ -1,0 +1,11 @@
+# Gestionnaire de mots de passe compatible avec les applications Bitwarden.
+services:
+  vaultwarden:
+    image: vaultwarden/server
+    restart: unless-stopped
+    ports: ["127.0.0.1:8222:80"]
+    environment:
+      - DOMAIN=https://${DNS}:8223
+      - SIGNUPS_ALLOWED=${INSCRIPTIONS}
+    volumes:
+      - ./data:/data

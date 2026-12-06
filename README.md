@@ -38,6 +38,22 @@ Wi-Fi et Tailscale actifs dès l'allumage (aucune session à ouvrir), session ou
 cd ~/serveur && git pull && sudo bash dashboard/reseau.sh
 ```
 
+### Améliorations du tableau de bord
+
+Services (démarrer, arrêter, journal), processus, IA (modèles Ollama), commandes favorites, système (redémarrer/veille/éteindre, mode éco, mises à jour, alertes sur le téléphone avec l'appli ntfy), historique 24 h / 7 jours, consommation et coût, appli pour téléphone, bureau à distance avec Firefox.
+
+```bash
+cd ~/serveur && git pull && sudo bash dashboard/ameliorations.sh
+```
+
+### Applications (AdGuard, ComfyUI, Jellyfin, Immich, Vaultwarden)
+
+```bash
+cd ~/serveur && git pull && sudo bash apps/install.sh
+```
+
+Une seule : `sudo bash apps/install.sh jellyfin`. Tout se gère ensuite dans le tableau de bord > Applications.
+
 ## Étape 2 : Anna (Nova)
 
 1. `sudo bash nova/1-ollama.sh` : SSD entier, Ollama, modèle Qwen3.8 27B iq4_xs.

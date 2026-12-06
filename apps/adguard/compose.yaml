@@ -1,0 +1,9 @@
+# Bloqueur de pubs pour tous tes appareils Tailscale. Réseau de l'hôte : le DNS écoute sur l'adresse Tailscale (port 53).
+services:
+  adguard:
+    image: adguard/adguardhome
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./work:/opt/adguardhome/work
+      - ./conf:/opt/adguardhome/conf

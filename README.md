@@ -15,3 +15,17 @@ Après le redémarrage : connecte-toi, puis double-clique sur une icône du bure
 La première fois, XFCE demande de confirmer chaque raccourci : clique sur « Marquer comme exécutable » / « Lancer ».
 
 Vérifier les cartes graphiques : `nvidia-smi` dans le Terminal.
+
+## Étape 1 : tableau de bord
+
+Composants (processeur, deux cartes graphiques, mémoire, SSD) avec usage et température, terminal et Claude Code dans le navigateur.
+
+```bash
+git clone -b claude/laughing-archimedes-squ8sm https://github.com/max-prb/serveur.git
+sudo bash serveur/dashboard/install.sh
+```
+
+- Écran du serveur : http://localhost:8080 (Firefox l'ouvre tout seul à la connexion)
+- PC / téléphone (Tailscale installé et connecté au même compte) : http://homelab:8080
+
+Auto-vérification du code : `python3 dashboard/test_server.py`

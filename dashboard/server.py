@@ -27,6 +27,16 @@ def _secret():
     return f.read_text().encode()
 
 
+def _cle_locale():
+    """Clé d'Anna (même compte, même serveur) pour utiliser l'API sans le mot de passe : fichier lisible par ce compte seul."""
+    f = CONF / "cle-locale"
+    if not f.exists():
+        f.write_text(secrets.token_hex(32)); f.chmod(0o600)
+    return f.read_text().strip()
+
+
+CLE_LOCALE = _cle_locale()
+
 # Le jeton reste le même après un redémarrage (pas besoin de se reconnecter) ; changer le mot de passe déconnecte tout le monde.
 TOKEN = hmac.new(_secret(), PASSWORD.encode(), hashlib.sha256).hexdigest()
 
@@ -46,6 +56,10 @@ SERVICES = [
     ("vaultwarden", "Vaultwarden", "docker", 8223, 8222),
     ("adguard", "AdGuard Home", "docker", 3001, 3000),
     ("navidrome", "Navidrome", "docker", 4534, 4533),
+    ("paperless", "Paperless", "docker", 8011, 8010),
+    ("home-assistant", "Home Assistant", "docker", 8124, 8123),
+    ("actual", "Actual", "docker", 5007, 5006),
+    ("speedtest", "Speedtest Tracker", "docker", 8766, 8765),
 ]
 SERVICE_IDS = {s[0] for s in SERVICES}
 
@@ -561,6 +575,9 @@ class Handler(BaseHTTPRequestHandler):
         return o is None or urlsplit(o).netloc in (self.headers.get("Host"), self.headers.get("X-Forwarded-Host"))
 
     def logged_in(self):
+        cle = self.headers.get("Authorization", "").removeprefix("Bearer ")
+        if cle and self.client_address[0] == "127.0.0.1" and hmac.compare_digest(cle.encode(), CLE_LOCALE.encode()):
+            return True  # Anna, sur ce serveur
         cookies = dict(c.strip().split("=", 1) for c in self.headers.get("Cookie", "").split(";") if "=" in c)
         return hmac.compare_digest(cookies.get("hl", "").encode(), TOKEN.encode())
 

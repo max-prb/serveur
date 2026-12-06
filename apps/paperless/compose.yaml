@@ -1,0 +1,29 @@
+# Tes papiers numérisés : texte lu (OCR, français et anglais), classement, recherche dans tout le contenu.
+# Dépose un scan ou une photo dans /srv/paperless/a-classer : il est importé tout seul.
+services:
+  broker:
+    image: docker.io/library/redis:7
+    restart: unless-stopped
+    volumes:
+      - ./redis:/data
+  paperless:
+    image: ghcr.io/paperless-ngx/paperless-ngx:latest
+    restart: unless-stopped
+    depends_on: [broker]
+    ports: ["127.0.0.1:8010:8000"]   # local seulement : Tailscale fait l'accès https
+    environment:
+      - PAPERLESS_REDIS=redis://broker:6379
+      - PAPERLESS_URL=https://${DNS}:8011
+      - PAPERLESS_SECRET_KEY=${SECRET}
+      - PAPERLESS_ADMIN_USER=${ADMIN}
+      - PAPERLESS_ADMIN_PASSWORD=${MOT_DE_PASSE}
+      - PAPERLESS_OCR_LANGUAGE=fra+eng
+      - PAPERLESS_TIME_ZONE=Europe/Zurich
+      - PAPERLESS_CONSUMER_RECURSIVE=true
+      - USERMAP_UID=${UID_USER}
+      - USERMAP_GID=${GID_USER}
+    volumes:
+      - /srv/paperless/data:/usr/src/paperless/data
+      - /srv/paperless/documents:/usr/src/paperless/media
+      - /srv/paperless/a-classer:/usr/src/paperless/consume
+      - /srv/paperless/export:/usr/src/paperless/export

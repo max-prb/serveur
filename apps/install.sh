@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Applications du serveur : AdGuard Home (pubs), ComfyUI (images IA), Jellyfin (films), Navidrome (musique),
-# Immich (photos), Vaultwarden (mots de passe). Accès https depuis tes appareils Tailscale ; rien n'est ouvert sur le réseau de la maison.
+# Immich (photos), Vaultwarden (mots de passe), Paperless (papiers), Home Assistant (domotique), Actual (budget),
+# Speedtest Tracker (débit internet). Accès https depuis tes appareils Tailscale ; rien n'est ouvert sur le réseau de la maison.
 # Usage : sudo bash apps/install.sh                   toutes
-#         sudo bash apps/install.sh jellyfin immich   seulement celles-là (adguard comfyui jellyfin navidrome immich vaultwarden)
+#         sudo bash apps/install.sh jellyfin immich   seulement celles-là (adguard comfyui jellyfin navidrome immich vaultwarden
+#                                                      paperless home-assistant actual speedtest)
 #         sudo bash apps/install.sh fermer-inscriptions   Vaultwarden : plus de nouveaux comptes (après avoir créé le tien)
 set -euo pipefail
 [ "$(id -u)" -eq 0 ] || { echo "Lance avec : sudo bash apps/install.sh"; exit 1; }
@@ -19,13 +21,18 @@ if [ "${1:-}" = fermer-inscriptions ]; then
   echo "Vaultwarden : inscriptions fermées."; exit 0
 fi
 
-CHOIX=" ${*:-adguard comfyui jellyfin navidrome immich vaultwarden} "
+CHOIX=" ${*:-adguard comfyui jellyfin navidrome immich vaultwarden paperless home-assistant actual speedtest} "
 veut() { [[ $CHOIX == *" $1 "* ]]; }
 DNS=$(tailscale status --json | python3 -c "import json,sys; print(json.load(sys.stdin)['Self']['DNSName'].rstrip('.'))")
 gpu() { nvidia-smi --query-gpu=name,uuid --format=csv,noheader | grep -i "$1" | head -1 | cut -d, -f2 | xargs || true; }
 GPU_4070=$(gpu 4070); GPU_5050=$(gpu 5050)
 servir() { tailscale serve --bg --https="$1" "http://127.0.0.1:$2" >/dev/null; }
 copier() { mkdir -p "$A/$1"; cp "$SRC/$1/"* "$A/$1/"; }
+UID_USER=$(id -u "$USER_NAME"); GID_USER=$(id -g "$USER_NAME")
+mdp() { openssl rand -base64 18 | tr -d '/+=' | cut -c1-20; }
+# .env créé une seule fois (mots de passe gardés d'une installation à l'autre), lisible par root seulement
+env_une_fois() { local f="$A/$1/.env"; shift; [ -f "$f" ] || printf '%s\n' "$@" > "$f"; chmod 600 "$f"; }
+NOUVEAUX_COMPTES=""
 demarrer() { (cd "$A/$1" && docker compose pull -q && docker compose up -d); }
 
 echo "==> Docker"
@@ -96,6 +103,51 @@ if veut immich; then
   servir 2284 2283
 fi
 
+if veut paperless; then
+  echo "==> Paperless (papiers : OCR, classement, recherche)"
+  mkdir -p /srv/paperless/{data,documents,a-classer,export}
+  chown -R "$USER_NAME:" /srv/paperless
+  copier paperless
+  if [ ! -f "$A/paperless/.env" ]; then
+    M=$(mdp)
+    env_une_fois paperless "DNS=$DNS" "SECRET=$(openssl rand -hex 32)" "ADMIN=$USER_NAME" "MOT_DE_PASSE=$M" "UID_USER=$UID_USER" "GID_USER=$GID_USER"
+    NOUVEAUX_COMPTES+="  Paperless   : compte $USER_NAME / $M\n"
+  fi
+  demarrer paperless
+  servir 8011 8010
+fi
+
+if veut home-assistant; then
+  echo "==> Home Assistant (domotique)"
+  copier home-assistant
+  mkdir -p "$A/home-assistant/config"
+  # accès par Tailscale (relais local) : sans ça, Home Assistant refuse les pages relayées
+  [ -f "$A/home-assistant/config/configuration.yaml" ] || printf 'default_config:\n\nhttp:\n  use_x_forwarded_for: true\n  trusted_proxies:\n    - 127.0.0.1\n    - ::1\n' \
+    > "$A/home-assistant/config/configuration.yaml"
+  demarrer home-assistant
+  servir 8124 8123
+fi
+
+if veut actual; then
+  echo "==> Actual (budget)"
+  copier actual
+  demarrer actual
+  servir 5007 5006
+fi
+
+if veut speedtest; then
+  echo "==> Speedtest Tracker (débit internet, chaque heure)"
+  copier speedtest
+  if [ ! -f "$A/speedtest/.env" ]; then
+    M=$(mdp)
+    env_une_fois speedtest "DNS=$DNS" "APP_KEY=base64:$(openssl rand -base64 32)" "ADMIN=$USER_NAME" "EMAIL=$USER_NAME@serveur.local" \
+      "MOT_DE_PASSE=$M" "UID_USER=$UID_USER" "GID_USER=$GID_USER"
+    NOUVEAUX_COMPTES+="  Speedtest   : $USER_NAME@serveur.local / $M\n"
+  fi
+  demarrer speedtest
+  servir 8766 8765
+fi
+
 if veut comfyui; then
   echo "==> ComfyUI (images IA, sur la RTX 5050 : la 4070 reste pour la voix d'Anna)"
   C="$A/comfyui"
@@ -141,5 +193,13 @@ veut immich      && echo "  Immich      : https://$DNS:2284"
 veut vaultwarden && echo "  Vaultwarden : https://$DNS:8223"
 veut adguard     && echo "  AdGuard     : https://$DNS:3001"
 veut comfyui     && echo "  ComfyUI     : https://$DNS:8189  (le démarrer d'abord dans Applications)"
+veut paperless   && echo "  Paperless   : https://$DNS:8011  (dépose tes scans dans /srv/paperless/a-classer)"
+veut home-assistant && echo "  Home Assistant : https://$DNS:8124  (crée ton compte à la 1re visite)"
+veut actual      && echo "  Actual      : https://$DNS:5007  (choisis un mot de passe à la 1re visite)"
+veut speedtest   && echo "  Speedtest   : https://$DNS:8766"
+if [ -n "$NOUVEAUX_COMPTES" ]; then
+  echo; echo "Comptes créés (note-les dans Vaultwarden ; retrouvables avec sudo cat $A/<appli>/.env) :"
+  printf "$NOUVEAUX_COMPTES"
+fi
 echo
 docker ps --format '  {{.Names}} : {{.Status}}'

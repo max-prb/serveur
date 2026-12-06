@@ -3,7 +3,7 @@
 # (voir /etc/sudoers.d/homelab) : il n'accepte que les actions et les noms listés ici.
 set -euo pipefail
 SYSTEMD=" homelab-dashboard homelab-ttyd homelab-bureau tailscaled NetworkManager ollama docker anna homelab-comfyui "
-DOCKER=" jellyfin immich vaultwarden adguard navidrome "
+DOCKER=" jellyfin immich vaultwarden adguard navidrome paperless home-assistant actual speedtest "
 APPS=/opt/homelab/apps
 non() { echo "refusé : $*" >&2; exit 2; }
 compose() { (cd "$APPS/$1" && shift && docker compose "$@"); }

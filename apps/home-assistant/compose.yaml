@@ -1,0 +1,11 @@
+# Domotique : prises, lampes, capteurs, scénarios. Réseau de la maison nécessaire pour trouver les appareils.
+services:
+  home-assistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    restart: unless-stopped
+    network_mode: host               # pour découvrir les appareils de la maison (port 8123, avec son propre compte)
+    environment:
+      - TZ=Europe/Zurich
+    volumes:
+      - ./config:/config
+      - /run/dbus:/run/dbus:ro

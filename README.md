@@ -46,7 +46,7 @@ Services (démarrer, arrêter, journal), processus, IA (modèles Ollama), comman
 cd ~/serveur && git pull && sudo bash dashboard/ameliorations.sh
 ```
 
-### Applications (AdGuard, ComfyUI, Jellyfin, Immich, Vaultwarden)
+### Applications (AdGuard, ComfyUI, Jellyfin, Navidrome, Immich, Vaultwarden, Paperless, Home Assistant, Actual, Speedtest)
 
 ```bash
 cd ~/serveur && git pull && sudo bash apps/install.sh

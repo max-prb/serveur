@@ -1,0 +1,21 @@
+# Débit de ta connexion internet mesuré chaque heure, avec l'historique des baisses et des coupures.
+services:
+  speedtest:
+    image: lscr.io/linuxserver/speedtest-tracker:latest
+    restart: unless-stopped
+    ports: ["127.0.0.1:8765:80"]
+    environment:
+      - PUID=${UID_USER}
+      - PGID=${GID_USER}
+      - APP_KEY=${APP_KEY}
+      - APP_URL=https://${DNS}:8766
+      - DB_CONNECTION=sqlite
+      - APP_TIMEZONE=Europe/Zurich
+      - DISPLAY_TIMEZONE=Europe/Zurich
+      - SPEEDTEST_SCHEDULE=17 * * * *
+      - PRUNE_RESULTS_OLDER_THAN=180
+      - ADMIN_NAME=${ADMIN}
+      - ADMIN_EMAIL=${EMAIL}
+      - ADMIN_PASSWORD=${MOT_DE_PASSE}
+    volumes:
+      - ./config:/config

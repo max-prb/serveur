@@ -142,6 +142,13 @@ class T(unittest.TestCase):
                   f"Connection: Upgrade\r\nCookie: {self.cookie}\r\n\r\n".encode())
         self.assertIn(b"403", c.recv(4096)); c.close()
 
+    def test_cle_locale_pour_anna(self):
+        cle = (Path(os.environ["HL_CONF"]) / "cle-locale").read_text().strip()
+        req = urllib.request.Request(f"http://127.0.0.1:{PORT}/api/stats", headers={"Authorization": "Bearer " + cle})
+        self.assertGreater(json.load(urllib.request.urlopen(req))["ram"]["total"], 0)
+        req = urllib.request.Request(f"http://127.0.0.1:{PORT}/api/stats", headers={"Authorization": "Bearer faux"})
+        self.assertTrue(urllib.request.urlopen(req).url.endswith("/login"))
+
     def test_longueur_negative(self):
         c = socket.create_connection(("127.0.0.1", PORT)); c.settimeout(3)
         c.sendall(b"POST /login HTTP/1.1\r\nHost: x\r\nContent-Length: -1\r\n\r\n")

@@ -19,6 +19,10 @@ base "$A/vaultwarden/data/db.sqlite3" vaultwarden/db.sqlite3
 for f in rsa_key.pem rsa_key.pub.pem config.json attachments sends; do copie "$A/vaultwarden/data/$f" "vaultwarden/$f"; done
 base "$A/navidrome/data/navidrome.db" navidrome/navidrome.db
 copie "$A/adguard/conf" adguard/conf
+base /srv/paperless/data/db.sqlite3 paperless/db.sqlite3  # les documents eux-mêmes : trop gros, sur le futur NAS
+copie "$A/actual/data" actual
+base "$A/speedtest/config/database.sqlite" speedtest/database.sqlite
+for f in configuration.yaml automations.yaml scripts.yaml scenes.yaml secrets.yaml .storage; do copie "$A/home-assistant/config/$f" "home-assistant/$f"; done
 for f in "$A"/*/.env; do copie "$f" "apps/$(basename "$(dirname "$f")").env"; done
 
 base "$HOME_DIR/anna/historique.db" anna/historique.db

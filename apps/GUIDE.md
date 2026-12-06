@@ -229,6 +229,112 @@ C'est un gestionnaire de mots de passe compatible avec les applications **Bitwar
 
 ---
 
+## 6. Paperless : tes papiers
+
+Factures, fiches de paie, contrats, courriers : Paperless lit le texte (même sur une photo), les classe et te permet de chercher dedans (« facture swisscom 2025 »).
+
+### Première connexion
+
+1. Ouvre `https://homelab.tail3c5dc9.ts.net:8011`.
+2. Connecte-toi avec le compte affiché à la fin de l'installation. Si tu l'as perdu : `sudo cat /opt/homelab/apps/paperless/.env`.
+3. Va dans ton profil (en haut à droite) et **change le mot de passe**, puis range-le dans Vaultwarden.
+
+### Ajouter des documents
+
+- **Depuis le PC** : glisse les fichiers (PDF, JPG, PNG) sur la page d'accueil de Paperless.
+- **Depuis le téléphone** : l'appli **Paperless Mobile** (Android, gratuite) prend en photo et envoie. Adresse du serveur : celle du point 1.
+- **En vrac** : tout ce qui est déposé dans `/srv/paperless/a-classer` sur le serveur est importé puis retiré du dossier.
+
+### Classement automatique
+
+1. Crée quelques **étiquettes** (Facture, Banque, Santé, Travail…) et **correspondants** (Swisscom, ta banque…).
+2. Classe tes 10 à 20 premiers documents à la main.
+3. Ensuite, Paperless apprend : les nouveaux documents arrivent déjà étiquetés (algorithme « Auto », le réglage par défaut).
+
+La base de Paperless est dans la sauvegarde de chaque nuit. Les documents eux-mêmes (`/srv/paperless/documents`) iront sur le NAS.
+
+---
+
+## 7. Home Assistant : la domotique
+
+### Première configuration
+
+1. Ouvre `https://homelab.tail3c5dc9.ts.net:8124` et crée ton compte.
+2. Indique ta maison sur la carte (pour la météo et le lever du soleil).
+3. Home Assistant propose les appareils qu'il trouve : clique sur **Configurer** pour chacun.
+
+### Ajouter des appareils
+
+- **Paramètres > Appareils et services > Ajouter une intégration**, puis cherche la marque : Philips Hue, IKEA, TP-Link Tapo, Shelly, Sonos, Google Cast, ta TV…
+- Les appareils **Zigbee** (capteurs, ampoules bon marché) demandent une petite clé USB Zigbee (Sonoff ZBDongle-E, ~25 CHF) branchée sur le serveur. Dis-moi si tu en achètes une : il faudra la donner au conteneur.
+
+### Si un appareil n'est pas trouvé
+
+Le pare-feu du serveur bloque le réseau de la maison (seul Tailscale passe). Certains appareils s'annoncent sur le réseau local. Autorise juste cette annonce :
+```bash
+sudo ufw allow in proto udp to any port 5353
+```
+
+### Appli téléphone
+
+**Home Assistant** (Android, iPhone). Adresse : celle du point 1, avec Tailscale allumé.
+
+---
+
+## 8. Actual : ton budget
+
+1. Ouvre `https://homelab.tail3c5dc9.ts.net:5007`.
+2. Choisis un **mot de passe serveur** (range-le dans Vaultwarden).
+3. **Create new file**, puis ajoute tes comptes (compte courant, épargne…) avec leur solde actuel.
+4. Le principe des enveloppes : chaque franc reçu reçoit un rôle (loyer, courses, sorties, épargne…). Quand une enveloppe est vide, tu le vois tout de suite.
+5. Importer ton historique : télécharge un relevé **CSV** ou **OFX** depuis l'e-banking, puis dans Actual, **Import** sur le compte.
+
+Sur le téléphone, ouvre la même adresse dans le navigateur, puis **Ajouter à l'écran d'accueil**.
+
+---
+
+## 9. Speedtest Tracker : ta connexion internet
+
+Le débit est mesuré automatiquement à chaque heure (à la minute 17).
+
+1. Ouvre `https://homelab.tail3c5dc9.ts.net:8766` et connecte-toi avec le compte affiché à la fin de l'installation (`sudo cat /opt/homelab/apps/speedtest/.env`).
+2. Change le mot de passe dans ton profil.
+3. Le graphique montre le débit descendant, montant et le ping. Les trous sont les coupures. C'est la preuve à montrer à ton opérateur si la connexion ne tient pas ses promesses.
+
+Le serveur est en Wi-Fi : le débit mesuré est celui du Wi-Fi, souvent plus bas que celui de la box. Le chiffre deviendra fiable avec un câble Ethernet.
+
+---
+
+## 10. Assistant de code dans VS Code (sur ton PC)
+
+L'extension **Continue** utilise les modèles du serveur : discussion sur ton code, modifications, complétion automatique. Tout reste chez toi, et c'est gratuit.
+
+1. Sur le tableau de bord > **Bureau des IA** > Télécharger un modèle : `qwen2.5-coder:1.5b-base` (1 Go, pour la complétion pendant que tu tapes).
+2. Dans VS Code : **Extensions**, cherche **Continue**, puis **Installer**.
+3. Clique sur l'icône Continue à gauche, puis sur l'engrenage (**Open configuration**).
+4. Remplace tout le contenu par celui du fichier `apps/continue-config.yaml` de ce dépôt, et enregistre.
+5. Tailscale doit être allumé sur le PC.
+
+Utilisation :
+- **Ctrl+L** : pose une question sur le fichier ouvert ou le code sélectionné.
+- **Ctrl+I** : demande une modification (« ajoute la gestion des erreurs »), puis accepte ou refuse.
+- La complétion s'affiche en gris pendant que tu tapes : **Tab** pour accepter.
+
+La discussion utilise le même modèle qu'Anna : rien de plus en mémoire. Pendant qu'Anna parle ou réfléchit, l'assistant attend son tour, et l'inverse.
+
+---
+
+## 11. Ce qu'Anna sait faire en plus sur le serveur
+
+- **« Comment va le serveur ? »** : températures, cartes graphiques, mémoire, disque, consommation, services en panne, sauvegarde.
+- **« Redémarre Jellyfin »**, **« Arrête Immich »** : elle te demande d'accepter avant d'agir. Elle ne peut pas se redémarrer elle-même.
+- **« Pourquoi Paperless ne marche pas ? »** : elle lit le journal du service et t'explique.
+- **« Dessine-moi un chalet dans la neige, style aquarelle »** : l'image apparaît dans la conversation après 1 à 2 minutes. Pendant ce temps, son modèle est retiré des cartes graphiques pour laisser la place à ComfyUI, puis rechargé. Sa réponse suivante prend donc ~20 secondes de plus.
+
+Ces outils se trouvent dans Réglages > Bureaux : « Serveur maison » et « Dessin (ComfyUI) ».
+
+---
+
 ## Si quelque chose ne marche pas
 
 | Problème | Solution |

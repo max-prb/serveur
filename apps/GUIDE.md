@@ -335,6 +335,45 @@ Ces outils se trouvent dans Réglages > Bureaux : « Serveur maison » et « Des
 
 ---
 
+## 12. Coach Valorant
+
+Après chaque partie (compétitive, non classée, Premier ou Swiftplay), Anna récupère les données officielles de Riot et t'envoie un rapport sur le téléphone :
+- tes morts : où, à quel moment du round, échangées par un coéquipier ou pas, si tu étais isolé ;
+- tes premiers sangs et tes premières morts ;
+- l'économie : tes achats comparés à ceux de l'équipe ;
+- tes points forts, tes 3 erreurs les plus coûteuses et un objectif pour la prochaine partie ;
+- une carte avec tes morts (rouge) et tes kills (vert).
+
+Tout s'affiche aussi sur la page **Coach Valorant** d'Anna (lien à gauche, ou `https://homelab.tail3c5dc9.ts.net:8443/valorant`).
+
+### Réglages (une seule fois)
+
+1. **Clé HenrikDev** (gratuite) : sur le Discord de HenrikDev, demande une clé « Basic ». Ensuite, dans Anna : **Réglages > Valorant**, colle la clé et ton Riot ID (`Pseudo#TAG`), puis choisis ta région (`eu`).
+2. **Notifications** : la même appli **ntfy** que les alertes du serveur. Rien de plus à faire.
+3. La 1re partie vue sert juste de point de départ. Les rapports arrivent à partir de la suivante, environ 5 minutes après la fin. Le bouton **Analyser ma dernière partie** fait un rapport tout de suite.
+
+Tu peux aussi demander à Anna : « analyse ma dernière partie ».
+
+### La vidéo de tes morts
+
+Sur la page d'une partie, **Envoyer la vidéo** : le serveur découpe les 10 secondes avant chaque mort. Un modèle vision (`qwen2.5vl:7b`, téléchargé tout seul la 1re fois, ~6 Go) commente ta visée, ton placement et ton mouvement, puis Anna fait un bilan des habitudes qui reviennent. Tu reçois une notification quand c'est fini.
+
+**Enregistrer avec OBS** (gratuit, recommandé) :
+1. **Paramètres > Sortie > Enregistrement** : format **MKV** (une coupure ne perd pas le fichier), encodeur **NVIDIA NVENC H.264**, qualité **CQ 24**.
+2. **Paramètres > Vidéo** : résolution de sortie **1280×720**, **30 images/s**. Une partie fait alors environ 1,5 Go.
+3. **Garde le nom de fichier d'origine** (`2026-12-06 21-14-03.mkv`) : la date et l'heure servent à retrouver tes morts dans la vidéo. Les fichiers ShadowPlay (NVIDIA) marchent aussi.
+4. Lance l'enregistrement avant le début de la partie et arrête-le à la fin.
+
+**Si les clips ne montrent pas ta mort** (horloge du PC décalée) : ouvre « Régler le décalage », essaie +5 ou -10 secondes avec **Voir l'image** jusqu'à voir ta 1re mort, puis **Relancer avec ce décalage**.
+
+Bon à savoir :
+- **Pendant l'analyse de la vidéo** (quelques minutes), le modèle d'Anna sort des cartes graphiques. Sa réponse suivante prend ~20 secondes de plus.
+- **Une seule vidéo est gardée sur le serveur** (la dernière envoyée). Les clips des morts restent.
+- **Les commentaires sur la vidéo sont moins sûrs que le rapport :** un modèle vision juge mal un duel qui dure 200 ms. Le rapport, lui, se base sur les données exactes de Riot.
+- **Tout se passe après la partie :** rien ne t'aide pendant que tu joues, ce qui reste dans les règles de Riot.
+
+---
+
 ## Si quelque chose ne marche pas
 
 | Problème | Solution |

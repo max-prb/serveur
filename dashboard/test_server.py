@@ -1,5 +1,5 @@
 """Auto-vérification : python3 test_server.py"""
-import json, os, socket, subprocess, sys, threading, time, unittest, urllib.error, urllib.request
+import json, os, socket, subprocess, sys, tempfile, threading, time, unittest, urllib.error, urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -28,11 +28,24 @@ def fake_ttyd():
     threading.Thread(target=loop, daemon=True).start()
 
 
+FAKE_NMCLI = r"""#!/bin/sh
+echo "$@" >> "$(dirname "$0")/appels"
+case "$*" in
+  *"dev wifi list"*) printf '*:Maison:72:WPA2\n:Maison:40:WPA2\n:Caf\\:e:55:\n::30:WPA2\n' ;;
+  *"con show"*) printf 'Maison:802-11-wireless:yes\n' ;;
+  *"dev wifi connect Voisin"*) exit 4 ;;
+esac
+"""
+
+
 class T(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         fake_ttyd()
-        env = dict(os.environ, HL_PASS='m"p\\ass', HL_PORT=str(PORT), HL_TTYD_PORT=str(FAKE_TTYD))
+        cls.bin = tempfile.mkdtemp()
+        Path(cls.bin, "nmcli").write_text(FAKE_NMCLI); Path(cls.bin, "nmcli").chmod(0o755)
+        env = dict(os.environ, HL_PASS='m"p\\ass', HL_PORT=str(PORT), HL_TTYD_PORT=str(FAKE_TTYD),
+                   PATH=cls.bin + os.pathsep + os.environ["PATH"])
         cls.p = subprocess.Popen([sys.executable, str(HERE / "server.py")], env=env)
         time.sleep(0.8)
         # le cookie est posé sur la réponse 303 : on le relit sans suivre la redirection
@@ -90,6 +103,32 @@ class T(unittest.TestCase):
         c.sendall(b"bonjour")
         self.assertEqual(c.recv(4096), b"bonjour")
         c.close()
+
+    def post_wifi(self, data, cookie=True):
+        req = urllib.request.Request(f"http://127.0.0.1:{PORT}/api/wifi", data=json.dumps(data).encode(),
+                                     headers={"Cookie": self.cookie} if cookie else {})
+        try:
+            return urllib.request.urlopen(req).status
+        except urllib.error.HTTPError as e:
+            return e.code
+
+    def test_wifi_liste(self):
+        w = json.load(self.get("/api/wifi"))
+        self.assertEqual(w["reseaux"], [
+            {"ssid": "Maison", "signal": 72, "securise": True, "actif": True},
+            {"ssid": "Caf:e", "signal": 55, "securise": False, "actif": False}])
+
+    def test_wifi_changer(self):
+        self.assertEqual(self.post_wifi({"ssid": "Voisin", "password": "12345678"}, cookie=False), 401)
+        self.assertEqual(self.post_wifi({"ssid": "Voisin", "password": "court"}), 400)
+        self.assertEqual(self.post_wifi({"ssid": "x" * 33}), 400)
+        self.assertEqual(self.post_wifi({"ssid": "Voisin", "password": "mauvais-mdp"}), 202)
+        time.sleep(0.5)
+        appels = Path(self.bin, "appels").read_text()
+        self.assertIn("dev wifi connect Voisin password mauvais-mdp", appels)
+        self.assertIn("con delete id Voisin", appels)   # l'essai raté est effacé
+        self.assertIn("con up id Maison", appels)       # et on revient sur l'ancien réseau
+        self.assertIn("revenu sur « Maison »", json.load(self.get("/api/wifi"))["message"])
 
 
 if __name__ == "__main__":

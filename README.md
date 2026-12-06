@@ -30,6 +30,14 @@ sudo bash serveur/dashboard/install.sh
 
 Auto-vérification du code : `python3 dashboard/test_server.py`
 
+### Démarrage sans mot de passe + page Wi-Fi
+
+Wi-Fi et Tailscale actifs dès l'allumage (aucune session à ouvrir), session ouverte toute seule sur l'écran, et page **Wi-Fi** dans le tableau de bord pour changer de réseau. À lancer devant le serveur (le Wi-Fi peut couper quelques secondes) :
+
+```bash
+cd ~/serveur && git pull && sudo bash dashboard/reseau.sh
+```
+
 ## Étape 2 : Anna (Nova)
 
 1. `sudo bash nova/1-ollama.sh` : SSD entier, Ollama, modèle Qwen3.8 27B iq4_xs.

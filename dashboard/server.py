@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tableau de bord du serveur : page web, mesures des composants (/api/stats) et terminal web (/term/)."""
+"""Tableau de bord du serveur : page web, mesures des composants (/api/stats), terminal web (/term/) et Wi-Fi (/api/wifi)."""
 import hashlib, hmac, json, os, secrets, shutil, socket, subprocess, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -74,6 +74,73 @@ def stats():
     }
 
 
+WIFI = {"message": ""}  # résultat du dernier changement de réseau, affiché par la page
+
+
+def nm_fields(line):
+    """Découpe une ligne de « nmcli -t » : champs séparés par « : », avec « \\: » et « \\\\ » échappés."""
+    out, cur, i = [], "", 0
+    while i < len(line):
+        if line[i] == "\\" and i + 1 < len(line):
+            cur += line[i + 1]; i += 2; continue
+        if line[i] == ":":
+            out.append(cur); cur = ""
+        else:
+            cur += line[i]
+        i += 1
+    return out + [cur]
+
+
+def parse_wifi(out):
+    """Sortie de « nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY dev wifi list » -> un réseau par nom, le meilleur signal."""
+    reseaux = {}
+    for line in out.splitlines():
+        f = nm_fields(line)
+        if len(f) != 4 or not f[1]:  # réseaux cachés : pas de nom
+            continue
+        r = reseaux.setdefault(f[1], {"ssid": f[1], "signal": 0, "securise": False, "actif": False})
+        r["signal"] = max(r["signal"], int(f[2]) if f[2].isdigit() else 0)
+        r["actif"] |= f[0] == "*"
+        r["securise"] |= f[3] not in ("", "--")
+    return sorted(reseaux.values(), key=lambda r: (not r["actif"], -r["signal"]))
+
+
+def nmcli(*args, timeout=30):
+    return subprocess.run(["nmcli", *args], capture_output=True, text=True, timeout=timeout)
+
+
+def wifi():
+    try:
+        r = nmcli("-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "dev", "wifi", "list", "--rescan", "auto")
+    except (OSError, subprocess.TimeoutExpired):
+        return {"erreur": "NetworkManager ne répond pas : lance « sudo bash ~/serveur/dashboard/reseau.sh ».",
+                "reseaux": [], "message": WIFI["message"]}
+    if r.returncode:
+        return {"erreur": r.stderr.strip(), "reseaux": [], "message": WIFI["message"]}
+    return {"reseaux": parse_wifi(r.stdout), "message": WIFI["message"]}
+
+
+def changer_wifi(ssid, mdp):
+    """Se connecte à un autre Wi-Fi ; en cas d'échec, efface l'essai et revient sur l'ancien réseau."""
+    WIFI["message"] = f"Connexion à « {ssid} »…"
+    try:
+        connus = [nm_fields(l) for l in nmcli("-t", "-f", "NAME,TYPE,ACTIVE", "con", "show").stdout.splitlines()]
+        ancien = next((f[0] for f in connus if len(f) == 3 and f[1] == "802-11-wireless" and f[2] == "yes"), None)
+        existait = any(f[0] == ssid for f in connus)
+        r = nmcli("dev", "wifi", "connect", ssid, *(["password", mdp] if mdp else []), timeout=90)
+        if r.returncode == 0:
+            WIFI["message"] = f"Connecté à « {ssid} »."
+            return
+        if not existait:
+            nmcli("con", "delete", "id", ssid)
+        if ancien:
+            nmcli("con", "up", "id", ancien, timeout=90)
+        WIFI["message"] = (f"Impossible de se connecter à « {ssid} » (mot de passe faux ?)."
+                           + (f" Le serveur est revenu sur « {ancien} »." if ancien else ""))
+    except (OSError, subprocess.TimeoutExpired) as e:
+        WIFI["message"] = f"Erreur pendant le changement de Wi-Fi : {e}"
+
+
 def pipe(src, dst):
     try:
         while data := src.recv(65536):
@@ -105,14 +172,33 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
+        body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        if self.path == "/api/wifi":
+            return self.post_wifi(body)
         if self.path != "/login":
             return self.send(404)
-        form = parse_qs(self.rfile.read(int(self.headers.get("Content-Length", 0))).decode())
+        form = parse_qs(body.decode())
         if hmac.compare_digest(form.get("password", [""])[0].encode(), PASSWORD.encode()):
             cookie = f"hl={TOKEN}; Path=/; HttpOnly; SameSite=Strict; Max-Age=2592000"
             return self.send(303, headers=[("Location", "/"), ("Set-Cookie", cookie)])
         time.sleep(1)  # ralentit les essais au hasard
         self.send(303, headers=[("Location", "/login?erreur")])
+
+    def post_wifi(self, body):
+        if not self.logged_in():
+            return self.send(401)
+        try:
+            d = json.loads(body)
+            ssid, mdp = d["ssid"], d.get("password", "")
+        except (ValueError, KeyError, TypeError):
+            return self.send(400)
+        # limites du Wi-Fi : nom de 1 à 32 octets, mot de passe WPA de 8 à 63 caractères (vide = réseau ouvert ou déjà connu)
+        if not (isinstance(ssid, str) and isinstance(mdp, str) and 0 < len(ssid.encode()) <= 32
+                and (not mdp or 8 <= len(mdp) <= 63)):
+            return self.send(400)
+        # en tâche de fond : si le réseau change, la réponse n'arriverait jamais
+        threading.Thread(target=changer_wifi, args=(ssid, mdp), daemon=True).start()
+        self.send(202)
 
     def do_GET(self):
         if self.path.startswith("/login"):
@@ -125,6 +211,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.proxy_ttyd()
         if self.path == "/api/stats":
             return self.send(200, json.dumps(stats()).encode(), "application/json")
+        if self.path == "/api/wifi":
+            return self.send(200, json.dumps(wifi()).encode(), "application/json")
         if self.path in ("/", "/index.html"):
             return self.send(200, (HERE / "index.html").read_bytes())
         self.send(404)

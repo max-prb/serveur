@@ -42,6 +42,16 @@ h1{margin:0;font-size:30px;font-weight:800}
 .view.on{display:flex}
 .term{flex:1;min-height:70vh;border:1px solid #1F1F28;border-radius:14px;background:#000;width:100%}
 .mini{margin-top:auto;font-size:12px;color:#A1A1AA}
+.btn{min-height:40px;padding:0 16px;border:0;border-radius:10px;background:#8B5CF6;color:#fff;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+.btn.ghost{background:#17171F;color:#ECECF1;border:1px solid #2A2A35}
+.btn:disabled{opacity:.5;cursor:default}
+.net{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid #1F1F28;background:#0E0E13;color:#ECECF1;font:inherit;text-align:left;cursor:pointer}
+.net:hover{background:#15151C}
+.net .sig{margin-left:auto;font-size:12px;color:#A1A1AA;font-variant-numeric:tabular-nums}
+.wifi-form{display:flex;gap:8px;flex-wrap:wrap;padding:4px 0 8px}
+.wifi-form[hidden]{display:none}
+.wifi-form input{flex:1;min-width:200px;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #2A2A35;background:#17171F;color:#ECECF1;font:inherit}
+.note{color:#A1A1AA;font-size:13px;margin:0}
 @media (max-width:800px){
   .app{flex-direction:column}
   nav{width:auto;border-right:0;border-bottom:1px solid #1A1A22;gap:12px}
@@ -63,6 +73,7 @@ h1{margin:0;font-size:30px;font-weight:800}
     <a class="nav-item" href="#accueil" data-view="accueil">Accueil</a>
     <a class="nav-item" href="#terminal" data-view="terminal">Terminal</a>
     <a class="nav-item" href="#claude" data-view="claude">Claude Code</a>
+    <a class="nav-item" href="#wifi" data-view="wifi">Wi-Fi</a>
     <a class="nav-item" href="https://www.google.com" target="_blank" rel="noopener">Firefox<span class="tag">↗</span></a>
     <a class="nav-item" id="lien-anna" href="http://localhost:8000/" target="_blank" rel="noopener">Anna<span class="tag">↗</span></a>
   </div>
@@ -89,6 +100,12 @@ h1{margin:0;font-size:30px;font-weight:800}
   </section>
   <section class="view" id="view-terminal" style="flex-direction:column;gap:12px"><h1>Terminal</h1></section>
   <section class="view" id="view-claude" style="flex-direction:column;gap:12px"><h1>Claude Code</h1></section>
+  <section class="view" id="view-wifi" style="flex-direction:column;gap:16px;max-width:640px">
+    <div class="head"><h1>Wi-Fi</h1><button class="btn ghost" id="wifi-scan" type="button">Actualiser</button></div>
+    <p class="note">Si tu changes de réseau à distance, cette page se coupe quelques secondes, le temps que Tailscale se reconnecte. Si la connexion échoue, le serveur revient sur l'ancien Wi-Fi.</p>
+    <p class="note" id="wifi-msg" role="status" aria-live="polite"></p>
+    <div class="card" id="wifi-list" style="gap:8px">Recherche des réseaux…</div>
+  </section>
 </main>
 </div>
 
@@ -167,6 +184,34 @@ function show() {
     sec.insertAdjacentHTML('beforeend', `<iframe class="term" src="${TERMS[view]}" title="${view === 'claude' ? 'Claude Code' : 'Terminal'}"></iframe>`);
   }
 }
+// Wi-Fi : liste des réseaux autour du serveur, clic = formulaire de connexion
+const esc = t => t.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+async function wifiList() {
+  const list = document.getElementById('wifi-list');
+  try {
+    const w = await (await fetch('/api/wifi')).json();
+    document.getElementById('wifi-msg').textContent = w.erreur || w.message;
+    list.innerHTML = w.reseaux.length ? w.reseaux.map((r, i) => `<div>
+      <button class="net" type="button" data-i="${i}" aria-expanded="false">${r.securise ? '🔒' : '🔓'} ${esc(r.ssid)}${r.actif ? ' <span class="pill">connecté</span>' : ''}<span class="sig">${r.signal} %</span></button>
+      <form class="wifi-form" hidden><input type="password" placeholder="${r.securise ? 'Mot de passe (vide si déjà enregistré)' : 'Réseau ouvert'}" aria-label="Mot de passe de ${esc(r.ssid)}" autocomplete="off" ${r.securise ? '' : 'disabled'}><button class="btn">Se connecter</button></form></div>`).join('')
+      : 'Aucun réseau trouvé.';
+    list.querySelectorAll('.net').forEach(b => b.onclick = () => {
+      const f = b.nextElementSibling; f.hidden = !f.hidden; b.setAttribute('aria-expanded', !f.hidden);
+      if (!f.hidden) f.querySelector('input:not(:disabled)')?.focus();
+    });
+    list.querySelectorAll('.wifi-form').forEach((f, i) => f.onsubmit = async e => {
+      e.preventDefault();
+      const r = w.reseaux[i], mdp = f.querySelector('input').value;
+      if (!r.actif && !confirm(`Passer le serveur sur « ${r.ssid} » ?`)) return;
+      const res = await fetch('/api/wifi', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ssid: r.ssid, password: mdp})});
+      document.getElementById('wifi-msg').textContent = res.ok ? `Connexion à « ${r.ssid} »…` : 'Mot de passe invalide (8 à 63 caractères).';
+      if (res.ok) setTimeout(wifiList, 8000);
+    });
+  } catch { list.textContent = 'Serveur injoignable pour le moment : réessaie dans quelques secondes.'; }
+}
+document.getElementById('wifi-scan').onclick = wifiList;
+window.addEventListener('hashchange', () => location.hash === '#wifi' && wifiList());
+if (location.hash === '#wifi') wifiList();
 // Anna : en https via Tailscale depuis tes appareils (micro et caméra l'exigent), en local sur l'écran du serveur
 if (location.protocol === 'https:') document.getElementById('lien-anna').href = `https://${location.hostname}:8443/`;
 const hour = new Date().getHours();

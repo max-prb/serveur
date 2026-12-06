@@ -588,6 +588,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "SAMEORIGIN")
         self.send_header("Referrer-Policy", "same-origin")
+        if ctype.startswith("text/html"):
+            self.send_header("Cache-Control", "no-cache")  # une mise à jour du tableau de bord se voit tout de suite
         for k, v in headers:
             self.send_header(k, v)
         self.end_headers()

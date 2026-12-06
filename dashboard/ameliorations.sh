@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Améliorations du tableau de bord : services, processus, IA, commandes favorites, système (alimentation, mode éco,
+# mises à jour, alertes), historique et consommation, appli pour téléphone, bureau à distance.
+# Usage : sudo bash dashboard/ameliorations.sh
+set -euo pipefail
+[ "$(id -u)" -eq 0 ] || { echo "Lance avec : sudo bash dashboard/ameliorations.sh"; exit 1; }
+USER_NAME="${SUDO_USER:?Lance avec sudo depuis ton compte}"
+HOME_DIR="$(getent passwd "$USER_NAME" | cut -d: -f6)"
+USER_ID="$(id -u "$USER_NAME")"
+SRC="$(cd "$(dirname "$0")" && pwd)"
+DEST=/opt/homelab/dashboard
+
+echo "==> Paquets (bureau à distance, mises à jour automatiques)"
+apt-get update
+DEBIAN_FRONTEND=noninteractive apt-get -y install tigervnc-standalone-server novnc python3-websockify dbus-x11 unattended-upgrades
+
+echo "==> Fichiers du tableau de bord"
+mkdir -p "$DEST"
+cp "$SRC"/{server.py,index.html,login.html,launch.sh,admin.sh,bureau.sh,firefox-auto.sh,manifest.webmanifest,sw.js,icon-192.png,icon-512.png} "$DEST/"
+# admin.sh tourne en root : seul root doit pouvoir le modifier
+chown -R root:root "$DEST"; chmod 755 "$DEST" "$DEST"/*.sh
+
+echo "==> Actions administrateur sans mot de passe (uniquement via admin.sh)"
+echo "$USER_NAME ALL=(root) NOPASSWD: $DEST/admin.sh" > /etc/sudoers.d/homelab
+chmod 440 /etc/sudoers.d/homelab
+visudo -cf /etc/sudoers.d/homelab
+
+echo "==> Consommation du processeur lisible par le tableau de bord (à chaque démarrage)"
+echo 'z /sys/class/powercap/intel-rapl:0/energy_uj 0444 - - -' > /etc/tmpfiles.d/homelab-rapl.conf
+systemd-tmpfiles --create /etc/tmpfiles.d/homelab-rapl.conf || echo "  (compteur RAPL absent : consommation du processeur non mesurée)"
+
+echo "==> Mode éco conservé après un redémarrage"
+mkdir -p /etc/homelab
+[ -f /etc/homelab/eco ] || echo off > /etc/homelab/eco
+chmod 644 /etc/homelab/eco
+cat > /etc/systemd/system/homelab-eco.service <<UNIT
+[Unit]
+Description=Remet le mode éco du serveur après un redémarrage
+
+[Service]
+Type=oneshot
+ExecStart=$DEST/admin.sh eco restaurer
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+echo "==> Correctifs de sécurité installés tout seuls chaque nuit (sans redémarrage automatique)"
+printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' > /etc/apt/apt.conf.d/20auto-upgrades
+
+echo "==> Bureau à distance"
+loginctl enable-linger "$USER_NAME"   # garde /run/user/… même sans session ouverte (Firefox snap en a besoin)
+cat > /etc/systemd/system/homelab-bureau.service <<UNIT
+[Unit]
+Description=Bureau à distance (écran virtuel + noVNC, local uniquement, relayé par le tableau de bord)
+After=network.target
+
+[Service]
+User=$USER_NAME
+WorkingDirectory=$HOME_DIR
+Environment=HOME=$HOME_DIR XDG_RUNTIME_DIR=/run/user/$USER_ID
+ExecStart=$DEST/bureau.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+# Firefox au démarrage d'une session : tableau de bord sur l'écran, Firefox à part sur le bureau à distance
+sudo -u "$USER_NAME" mkdir -p "$HOME_DIR/.config/autostart"
+cat > "$HOME_DIR/.config/autostart/tableau-de-bord.desktop" <<DESK
+[Desktop Entry]
+Type=Application
+Name=Tableau de bord
+Exec=$DEST/firefox-auto.sh
+DESK
+chown "$USER_NAME:" "$HOME_DIR/.config/autostart/tableau-de-bord.desktop"
+
+systemctl daemon-reload
+systemctl enable --now homelab-eco homelab-bureau
+systemctl restart homelab-dashboard homelab-bureau
+sleep 4
+
+echo
+echo "Vérification :"
+echo "  Tableau de bord : $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/login) (200 = OK)"
+echo "  Bureau à distance : $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:6080/vnc.html) (200 = OK)"
+echo "  Actions administrateur : $(sudo -u "$USER_NAME" sudo -n "$DEST/admin.sh" maj-journal >/dev/null 2>&1 && echo OK || echo 'ÉCHEC : envoie-moi ce message')"
+echo "  Consommation processeur : $([ -r /sys/class/powercap/intel-rapl:0/energy_uj ] && echo OK || echo 'non mesurée')"
+SUJET=$(python3 -c "import json; print(json.load(open('$HOME_DIR/.config/homelab/reglages.json'))['ntfy'])" 2>/dev/null || echo "voir la page Système")
+echo
+echo "Terminé ! Recharge le tableau de bord."
+echo "Alertes : installe l'appli ntfy sur ton téléphone et abonne-toi au sujet : $SUJET"
+echo "Appli téléphone : ouvre le tableau de bord dans Chrome (Android) ou Safari (iPhone) > « Ajouter à l'écran d'accueil »."

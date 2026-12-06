@@ -1,27 +1,113 @@
 #!/usr/bin/env python3
-"""Tableau de bord du serveur : page web, mesures des composants (/api/stats), terminal web (/term/) et Wi-Fi (/api/wifi)."""
-import hashlib, hmac, json, os, secrets, shutil, socket, subprocess, threading, time
+"""Tableau de bord du serveur : mesures et historique, services, IA, processus, commandes, système,
+Wi-Fi, terminal web (/term/), bureau à distance (/bureau/) et alertes sur le téléphone."""
+import hashlib, hmac, json, os, pwd, re, secrets, shlex, shutil, socket, sqlite3, subprocess, threading, time
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlsplit
 
 HERE = Path(__file__).parent
 PASSWORD = os.environ["HL_PASS"]
 PORT = int(os.environ.get("HL_PORT", "8080"))
 TTYD = ("127.0.0.1", int(os.environ.get("HL_TTYD_PORT", "7681")))
-TOKEN = hashlib.sha256((secrets.token_hex(16) + PASSWORD).encode()).hexdigest()  # change à chaque redémarrage
+BUREAU = ("127.0.0.1", int(os.environ.get("HL_BUREAU_PORT", "6080")))
+OLLAMA = os.environ.get("HL_OLLAMA", "http://127.0.0.1:11434")
+NTFY = os.environ.get("HL_NTFY", "https://ntfy.sh")
+ADMIN = shlex.split(os.environ.get("HL_ADMIN", "sudo -n /opt/homelab/dashboard/admin.sh"))  # actions root, voir admin.sh
+CONF = Path(os.environ.get("HL_CONF", Path.home() / ".config/homelab"))
+CONF.mkdir(parents=True, exist_ok=True)
 
-_prev_cpu = None
+
+def _secret():
+    f = CONF / "secret"
+    if not f.exists():
+        f.write_text(secrets.token_hex(32)); f.chmod(0o600)
+    return f.read_text().encode()
 
 
-def cpu_percent():
-    global _prev_cpu
+# Le jeton reste le même après un redémarrage (pas besoin de se reconnecter) ; changer le mot de passe déconnecte tout le monde.
+TOKEN = hmac.new(_secret(), PASSWORD.encode(), hashlib.sha256).hexdigest()
+
+# id, nom, type, port https (Tailscale), port local : les applications ont des ports, les autres sont des services système
+SERVICES = [
+    ("homelab-dashboard", "Tableau de bord", "systemd", None, None),
+    ("homelab-ttyd", "Terminal web", "systemd", None, None),
+    ("homelab-bureau", "Bureau à distance", "systemd", None, None),
+    ("tailscaled", "Tailscale", "systemd", None, None),
+    ("NetworkManager", "Réseau Wi-Fi", "systemd", None, None),
+    ("ollama", "Ollama (modèles IA)", "systemd", None, None),
+    ("docker", "Docker", "systemd", None, None),
+    ("anna", "Anna", "systemd", 8443, 8000),
+    ("homelab-comfyui", "ComfyUI", "systemd", 8189, 8188),
+    ("jellyfin", "Jellyfin", "docker", 8920, 8096),
+    ("immich", "Immich", "docker", 2284, 2283),
+    ("vaultwarden", "Vaultwarden", "docker", 8223, 8222),
+    ("adguard", "AdGuard Home", "docker", 3001, 3000),
+]
+SERVICE_IDS = {s[0] for s in SERVICES}
+
+# Estimation du reste du PC (carte mère, RAM, SSD, ventilateurs) et du rendement de l'alimentation
+BASE_W, RENDEMENT = 30, 0.9
+
+
+# ---------- Réglages (prix de l'électricité, sujet des alertes, commandes favorites) ----------
+
+FAVORIS = [
+    {"nom": "Espace disque", "commande": "df -h /"},
+    {"nom": "Cartes graphiques", "commande": "nvidia-smi"},
+    {"nom": "Mémoire vive", "commande": "free -h"},
+    {"nom": "Modèles IA", "commande": "ollama list"},
+    {"nom": "Appareils Tailscale", "commande": "tailscale status"},
+    {"nom": "Derniers démarrages", "commande": "last -x reboot | head -5"},
+]
+_verrou_reglages = threading.Lock()
+
+
+def reglages():
+    f = CONF / "reglages.json"
+    with _verrou_reglages:
+        r = json.loads(f.read_text()) if f.exists() else {}
+        defaut = {"prix_kwh": 0.30, "ntfy": "homelab-" + secrets.token_hex(8), "favoris": FAVORIS}
+        if any(k not in r for k in defaut):
+            r = {**defaut, **r}
+            f.write_text(json.dumps(r, ensure_ascii=False, indent=1))
+        return r
+
+
+def sauver_reglages(maj):
+    r = reglages()
+    with _verrou_reglages:
+        r.update(maj)
+        (CONF / "reglages.json").write_text(json.dumps(r, ensure_ascii=False, indent=1))
+    return r
+
+
+# ---------- Mesures ----------
+
+_prev_cpu, _prev_rapl = {}, {}
+
+
+def cpu_percent(cle="page"):
+    """Usage du processeur depuis le dernier appel avec la même clé (la page et l'historique ont chacun la leur)."""
     vals = list(map(int, Path("/proc/stat").read_text().split("\n")[0].split()[1:]))
     idle, total = vals[3] + vals[4], sum(vals)
-    prev, _prev_cpu = _prev_cpu, (idle, total)
+    prev, _prev_cpu[cle] = _prev_cpu.get(cle), (idle, total)
     if not prev or total == prev[1]:
         return 0.0
     return round(100 * (1 - (idle - prev[0]) / (total - prev[1])), 1)
+
+
+def cpu_watts(cle="page"):
+    """Consommation du processeur (compteur RAPL d'Intel, rendu lisible par ameliorations.sh)."""
+    try:
+        e, t = int(Path("/sys/class/powercap/intel-rapl:0/energy_uj").read_text()), time.monotonic()
+    except (OSError, ValueError):
+        return None
+    prev, _prev_rapl[cle] = _prev_rapl.get(cle), (e, t)
+    if not prev or e < prev[0] or t == prev[1]:  # premier appel ou compteur revenu à zéro
+        return None
+    return round((e - prev[0]) / 1e6 / (t - prev[1]), 1)
 
 
 def hwmon_temp(name):
@@ -36,12 +122,14 @@ def hwmon_temp(name):
     return None
 
 
+def num(v):
+    try:
+        return float(v)
+    except ValueError:  # "[N/A]" sur certaines cartes
+        return None
+
+
 def parse_gpus(csv):
-    def num(v):
-        try:
-            return float(v)
-        except ValueError:  # "[N/A]" sur certaines cartes
-            return None
     gpus = []
     for line in csv.strip().splitlines():
         p = [x.strip() for x in line.split(",")]
@@ -51,28 +139,246 @@ def parse_gpus(csv):
     return gpus
 
 
-def gpus():
+def run(cmd, timeout=10):
     try:
-        out = subprocess.run(["nvidia-smi", "--query-gpu=index,name,utilization.gpu,temperature.gpu,"
-                              "memory.used,memory.total,power.draw", "--format=csv,noheader,nounits"],
-                             capture_output=True, text=True, timeout=5).stdout
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).stdout
     except (OSError, subprocess.TimeoutExpired):
-        return []
-    return parse_gpus(out)
+        return ""
 
 
-def stats():
+def gpus():
+    return parse_gpus(run(["nvidia-smi", "--query-gpu=index,name,utilization.gpu,temperature.gpu,"
+                           "memory.used,memory.total,power.draw", "--format=csv,noheader,nounits"]))
+
+
+def stats(cle="page"):
     mem = {l.split(":")[0]: int(l.split()[1]) for l in Path("/proc/meminfo").read_text().splitlines()}
     disk = shutil.disk_usage("/")
+    g = gpus()
+    cw = cpu_watts(cle)
+    total = (cw or 0) + sum(x["power"] or 0 for x in g) + BASE_W
     return {
         "host": socket.gethostname(),
         "uptime": int(float(Path("/proc/uptime").read_text().split()[0])),
-        "cpu": {"usage": cpu_percent(), "temp": hwmon_temp("coretemp"), "threads": os.cpu_count()},
+        "cpu": {"usage": cpu_percent(cle), "temp": hwmon_temp("coretemp"), "threads": os.cpu_count(), "power": cw},
         "ram": {"used": (mem["MemTotal"] - mem["MemAvailable"]) * 1024, "total": mem["MemTotal"] * 1024},
         "disk": {"used": disk.used, "total": disk.total, "temp": hwmon_temp("nvme")},
-        "gpus": gpus(),
+        "gpus": g,
+        "watts": round(total / RENDEMENT),
     }
 
+
+# ---------- Historique (une mesure par minute, 30 jours) ----------
+
+def db():
+    c = sqlite3.connect(CONF / "historique.db", timeout=10)
+    c.execute("CREATE TABLE IF NOT EXISTS mesures (t INTEGER PRIMARY KEY, d TEXT)")
+    return c
+
+
+def enregistrer(s, t=None):
+    d = {"cpu": s["cpu"]["usage"], "cpu_t": s["cpu"]["temp"], "w": s["watts"],
+         "ram": round(100 * s["ram"]["used"] / s["ram"]["total"], 1),
+         "gpus": [[g["usage"], g["temp"]] for g in s["gpus"]]}
+    t = int(t or time.time())
+    with db() as c:
+        c.execute("INSERT OR REPLACE INTO mesures VALUES (?, ?)", (t, json.dumps(d)))
+        c.execute("DELETE FROM mesures WHERE t < ?", (t - 30 * 86400,))
+
+
+def historique(secondes, points=240):
+    """Moyennes par tranche : au plus `points` points pour la période demandée."""
+    debut = int(time.time()) - secondes
+    with db() as c:
+        lignes = c.execute("SELECT t, d FROM mesures WHERE t >= ? ORDER BY t", (debut,)).fetchall()
+    pas = max(60, secondes // points)
+    tranches = {}
+    for t, d in lignes:
+        tranches.setdefault((t - debut) // pas, []).append(json.loads(d))
+
+    def moy(vals):
+        vals = [v for v in vals if v is not None]
+        return round(sum(vals) / len(vals), 1) if vals else None
+    out = []
+    for k in sorted(tranches):
+        ds = tranches[k]
+        n = max(len(d["gpus"]) for d in ds)
+        out.append({"t": debut + k * pas, **{c: moy([d[c] for d in ds]) for c in ("cpu", "cpu_t", "w", "ram")},
+                    "gpus": [[moy([d["gpus"][i][j] for d in ds if len(d["gpus"]) > i]) for j in (0, 1)] for i in range(n)]})
+    return out
+
+
+def kwh_jour():
+    """Énergie consommée sur les dernières 24 h (moyenne des watts enregistrés × 24 h)."""
+    with db() as c:
+        w = [json.loads(d)["w"] for (d,) in c.execute("SELECT d FROM mesures WHERE t >= ?", (int(time.time()) - 86400,))]
+    w = [x for x in w if x]
+    return round(sum(w) / len(w) * 24 / 1000, 2) if w else None
+
+
+# ---------- Alertes sur le téléphone (application ntfy) ----------
+
+def envoyer_alerte(message):
+    req = urllib.request.Request(f"{NTFY}/{reglages()['ntfy']}", data=message.encode(),
+                                 headers={"Title": "Serveur maison", "Tags": "warning"})
+    try:
+        urllib.request.urlopen(req, timeout=10).close()
+        return True
+    except OSError:
+        return False
+
+
+def alertes(s, etats):
+    a = []
+    if (s["cpu"]["temp"] or 0) >= 95:
+        a.append(("cpu", f"Processeur à {s['cpu']['temp']:.0f} °C"))
+    for i, g in enumerate(s["gpus"]):
+        if (g["temp"] or 0) >= 85:
+            a.append((f"gpu{i}", f"{g['name']} à {g['temp']:.0f} °C"))
+    if s["disk"]["used"] / s["disk"]["total"] >= 0.9:
+        a.append(("disque", f"SSD rempli à {100 * s['disk']['used'] / s['disk']['total']:.0f} %"))
+    for e in etats:
+        if e["etat"] == "failed":
+            a.append(("svc-" + e["id"], f"Le service « {e['nom']} » est en panne"))
+    return a
+
+
+def surveiller():
+    """Toutes les minutes : enregistre une mesure et envoie les alertes (au plus une fois toutes les 6 h chacune)."""
+    envoyes = {}
+    if float(Path("/proc/uptime").read_text().split()[0]) < 600:
+        envoyer_alerte("Le serveur vient de démarrer.")
+    cpu_percent("fond"); cpu_watts("fond")
+    while True:
+        time.sleep(60)
+        try:
+            s = stats("fond")
+            enregistrer(s)
+            for cle, msg in alertes(s, etats_services()):
+                if time.time() - envoyes.get(cle, 0) > 6 * 3600 and envoyer_alerte(msg):
+                    envoyes[cle] = time.time()
+        except Exception as e:  # la surveillance ne doit jamais s'arrêter
+            print("surveillance :", e, flush=True)
+
+
+# ---------- Services et actions administrateur ----------
+
+def admin(*args, timeout=60):
+    try:
+        return subprocess.run([*ADMIN, *map(str, args)], capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return subprocess.CompletedProcess(args, 1, "", str(e))
+
+
+def etats_services():
+    systemd = [s[0] for s in SERVICES if s[2] == "systemd"]
+    etats = {}
+    for bloc in run(["systemctl", "show", "-p", "Id,LoadState,ActiveState", *(u + ".service" for u in systemd)]).split("\n\n"):
+        p = dict(l.split("=", 1) for l in bloc.splitlines() if "=" in l)
+        if p.get("LoadState") == "loaded":
+            etats[p["Id"].removesuffix(".service")] = p["ActiveState"]
+    for l in admin("docker-etat").stdout.splitlines():  # « nom nombre_de_conteneurs_actifs », seulement les applis installées
+        nom, n = l.split()
+        etats[nom] = "active" if int(n) else "inactive"
+    return [{"id": i, "nom": nom, "type": t, "https": h, "local": lo, "etat": etats[i]}
+            for i, nom, t, h, lo in SERVICES if i in etats]
+
+
+def systeme():
+    eco = Path("/etc/homelab/eco")
+    r = reglages()
+    return {"eco": eco.exists() and eco.read_text().strip() == "on",
+            "maj_en_cours": run(["systemctl", "is-active", "homelab-maj"]).strip() == "active",
+            "redemarrage": Path("/run/reboot-required").exists(),
+            "journal_maj": admin("maj-journal").stdout[-4000:],
+            "ntfy": f"{NTFY}/{r['ntfy']}", "prix_kwh": r["prix_kwh"], "kwh_jour": kwh_jour()}
+
+
+# ---------- IA (Ollama) ----------
+
+TELECHARGEMENT = {}
+MODELE_RE = re.compile(r"^[\w.\-/:]{1,200}$")
+
+
+def ollama(chemin, data=None, methode=None, timeout=10):
+    req = urllib.request.Request(OLLAMA + chemin, data=json.dumps(data).encode() if data is not None else None,
+                                 method=methode, headers={"Content-Type": "application/json"})
+    return urllib.request.urlopen(req, timeout=timeout)
+
+
+def ia():
+    try:
+        tags = json.load(ollama("/api/tags"))["models"]
+        ps = json.load(ollama("/api/ps"))["models"]
+    except (OSError, ValueError, KeyError):
+        return {"erreur": "Ollama ne répond pas (service arrêté ?)", "installes": [], "charges": [], "telechargement": TELECHARGEMENT}
+    return {"installes": [{"nom": m["name"], "taille": m["size"]} for m in tags],
+            "charges": [{"nom": m["name"], "taille": m["size"], "vram": m.get("size_vram", 0), "jusqua": m.get("expires_at")} for m in ps],
+            "telechargement": TELECHARGEMENT}
+
+
+def telecharger(modele):
+    TELECHARGEMENT.update(modele=modele, statut="démarrage", pourcent=0)
+    try:
+        with ollama("/api/pull", {"model": modele}, timeout=3600) as r:
+            for ligne in r:
+                d = json.loads(ligne)
+                if "error" in d:
+                    raise ValueError(d["error"])
+                TELECHARGEMENT.update(statut=d.get("status", ""),
+                                      pourcent=round(100 * d["completed"] / d["total"]) if d.get("total") and d.get("completed") else TELECHARGEMENT["pourcent"])
+        TELECHARGEMENT.update(statut="terminé", pourcent=100)
+    except (OSError, ValueError) as e:
+        TELECHARGEMENT.update(statut=f"erreur : {e}")
+
+
+def liberer_ia():
+    """Décharge tous les modèles d'Ollama pour rendre la mémoire des cartes graphiques (par ex. avant ComfyUI)."""
+    for m in ia()["charges"]:
+        try:
+            ollama("/api/generate", {"model": m["nom"], "keep_alive": 0}, timeout=30).close()
+        except OSError:
+            pass
+
+
+# ---------- Processus ----------
+
+def _lire_procs():
+    r = {}
+    for d in Path("/proc").iterdir():
+        if d.name.isdigit():
+            try:
+                st = (d / "stat").read_text()
+                f = st[st.rindex(")") + 2:].split()  # après le nom : champs à partir de l'état (n° 3)
+                r[int(d.name)] = (st[st.index("(") + 1:st.rindex(")")], int(f[11]) + int(f[12]), int(f[21]), d.stat().st_uid)
+            except (OSError, ValueError, IndexError):
+                pass
+    return r
+
+
+def processus(n=25):
+    a, t0 = _lire_procs(), time.monotonic()
+    time.sleep(0.5)
+    b, dt = _lire_procs(), time.monotonic() - t0
+    hz, page, cpus = os.sysconf("SC_CLK_TCK"), os.sysconf("SC_PAGE_SIZE"), os.cpu_count()
+    vram = {}
+    for l in run(["nvidia-smi", "--query-compute-apps=pid,used_memory", "--format=csv,noheader,nounits"]).splitlines():
+        p = [x.strip() for x in l.split(",")]
+        if len(p) == 2 and p[0].isdigit():
+            vram[int(p[0])] = vram.get(int(p[0]), 0) + (num(p[1]) or 0)
+
+    def user(uid):
+        try:
+            return pwd.getpwuid(uid).pw_name
+        except KeyError:
+            return str(uid)
+    lst = [{"pid": p, "nom": nom, "user": user(uid), "cpu": round(100 * (t - a[p][1]) / hz / dt / cpus, 1),
+            "ram": rss * page, "vram": vram.get(p)} for p, (nom, t, rss, uid) in b.items() if p in a and rss]  # rss 0 = fil du noyau
+    lst.sort(key=lambda x: (x["cpu"], x["vram"] or 0, x["ram"]), reverse=True)
+    return lst[:n] + [x for x in lst[n:] if x["vram"]]
+
+
+# ---------- Wi-Fi ----------
 
 WIFI = {"message": ""}  # résultat du dernier changement de réseau, affiché par la page
 
@@ -141,6 +447,8 @@ def changer_wifi(ssid, mdp):
         WIFI["message"] = f"Erreur pendant le changement de Wi-Fi : {e}"
 
 
+# ---------- Serveur web ----------
+
 def pipe(src, dst):
     try:
         while data := src.recv(65536):
@@ -152,6 +460,11 @@ def pipe(src, dst):
             dst.shutdown(socket.SHUT_WR)
         except OSError:
             pass
+
+
+# Fichiers de l'appli pour téléphone : lus par le navigateur sans cookie, donc publics (rien de privé dedans)
+PUBLICS = {"/manifest.webmanifest": "application/manifest+json", "/sw.js": "text/javascript",
+           "/icon-192.png": "image/png", "/icon-512.png": "image/png"}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -171,27 +484,77 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def do_POST(self):
-        body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
-        if self.path == "/api/wifi":
-            return self.post_wifi(body)
-        if self.path != "/login":
-            return self.send(404)
-        form = parse_qs(body.decode())
-        if hmac.compare_digest(form.get("password", [""])[0].encode(), PASSWORD.encode()):
-            cookie = f"hl={TOKEN}; Path=/; HttpOnly; SameSite=Strict; Max-Age=2592000"
-            return self.send(303, headers=[("Location", "/"), ("Set-Cookie", cookie)])
-        time.sleep(1)  # ralentit les essais au hasard
-        self.send(303, headers=[("Location", "/login?erreur")])
+    def json(self, data, code=200):
+        self.send(code, json.dumps(data, ensure_ascii=False).encode(), "application/json; charset=utf-8")
 
-    def post_wifi(self, body):
+    def do_POST(self):
+        body = self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 1 << 20))
+        if self.path == "/login":
+            form = parse_qs(body.decode())
+            if hmac.compare_digest(form.get("password", [""])[0].encode(), PASSWORD.encode()):
+                cookie = f"hl={TOKEN}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000"
+                return self.send(303, headers=[("Location", "/"), ("Set-Cookie", cookie)])
+            time.sleep(1)  # ralentit les essais au hasard
+            return self.send(303, headers=[("Location", "/login?erreur")])
         if not self.logged_in():
             return self.send(401)
+        # Les formulaires d'un autre site ne peuvent pas envoyer du JSON : protection en plus du cookie SameSite
+        if not self.headers.get("Content-Type", "").startswith("application/json"):
+            return self.send(415)
         try:
             d = json.loads(body)
-            ssid, mdp = d["ssid"], d.get("password", "")
-        except (ValueError, KeyError, TypeError):
+            assert isinstance(d, dict)
+            route = POST_ROUTES[self.path]
+        except (ValueError, AssertionError):
             return self.send(400)
+        except KeyError:
+            return self.send(404)
+        try:
+            return route(self, d)
+        except (KeyError, TypeError, ValueError):
+            return self.send(400)
+
+    def do_GET(self):
+        chemin = urlsplit(self.path).path
+        if chemin.startswith("/login"):
+            return self.send(200, (HERE / "login.html").read_bytes())
+        if chemin in PUBLICS:
+            return self.send(200, (HERE / chemin[1:]).read_bytes(), PUBLICS[chemin])
+        if chemin == "/api/auth":  # demandé par Anna : le même mot de passe protège les deux
+            return self.send(204 if self.logged_in() else 401)
+        if not self.logged_in():
+            return self.send(303, headers=[("Location", "/login")])
+        if chemin.startswith("/term/"):
+            return self.proxy(TTYD, self.path)
+        if chemin.startswith("/bureau/"):
+            return self.proxy(BUREAU, self.path.removeprefix("/bureau"))
+        if chemin in GET_ROUTES:
+            return self.json(GET_ROUTES[chemin](self))
+        if chemin in ("/", "/index.html"):
+            return self.send(200, (HERE / "index.html").read_bytes())
+        self.send(404)
+
+    def proxy(self, cible, chemin):
+        """Relaie une page + websocket vers un service qui n'écoute qu'en local (ttyd, noVNC)."""
+        try:
+            up = socket.create_connection(cible, timeout=5)
+        except OSError:
+            return self.send(502, "Service indisponible (arrêté ?) : regarde la page Services.".encode())
+        up.settimeout(None)
+        ws = self.headers.get("Upgrade", "").lower() == "websocket"
+        lines = [f"{k}: {v}" for k, v in self.headers.items()
+                 if k.lower() not in ("cookie",) and (ws or k.lower() != "connection")]
+        if not ws:
+            lines.append("Connection: close")
+        up.sendall((f"GET {chemin} HTTP/1.1\r\n" + "".join(l + "\r\n" for l in lines) + "\r\n").encode())
+        threading.Thread(target=pipe, args=(self.connection, up), daemon=True).start()
+        pipe(up, self.connection)
+        self.close_connection = True
+
+    # --- actions (POST) ---
+
+    def post_wifi(self, d):
+        ssid, mdp = d["ssid"], d.get("password", "")
         # limites du Wi-Fi : nom de 1 à 32 octets, mot de passe WPA de 8 à 63 caractères (vide = réseau ouvert ou déjà connu)
         if not (isinstance(ssid, str) and isinstance(mdp, str) and 0 < len(ssid.encode()) <= 32
                 and (not mdp or 8 <= len(mdp) <= 63)):
@@ -200,40 +563,108 @@ class Handler(BaseHTTPRequestHandler):
         threading.Thread(target=changer_wifi, args=(ssid, mdp), daemon=True).start()
         self.send(202)
 
-    def do_GET(self):
-        if self.path.startswith("/login"):
-            return self.send(200, (HERE / "login.html").read_bytes())
-        if self.path == "/api/auth":  # demandé par Anna : le même mot de passe protège les deux
-            return self.send(204 if self.logged_in() else 401)
-        if not self.logged_in():
-            return self.send(303, headers=[("Location", "/login")])
-        if self.path.startswith("/term/"):
-            return self.proxy_ttyd()
-        if self.path == "/api/stats":
-            return self.send(200, json.dumps(stats()).encode(), "application/json")
-        if self.path == "/api/wifi":
-            return self.send(200, json.dumps(wifi()).encode(), "application/json")
-        if self.path in ("/", "/index.html"):
-            return self.send(200, (HERE / "index.html").read_bytes())
-        self.send(404)
+    def post_service(self, d):
+        if d["id"] not in SERVICE_IDS or d["action"] not in ("start", "stop", "restart"):
+            return self.send(400)
+        if d["id"] == "homelab-comfyui" and d["action"] != "stop":
+            liberer_ia()  # ComfyUI et le modèle d'Anna ne tiennent pas ensemble dans les cartes graphiques
+        r = admin("service", d["action"], d["id"], timeout=180)
+        self.json({"ok": r.returncode == 0, "sortie": (r.stdout + r.stderr)[-2000:]})
 
-    def proxy_ttyd(self):
-        """Relaie /term/ (page + websocket) vers ttyd, qui n'écoute qu'en local."""
+    def post_journal(self, d):
+        if d["id"] not in SERVICE_IDS:
+            return self.send(400)
+        r = admin("journal", d["id"])
+        self.json({"sortie": (r.stdout + r.stderr)[-20000:]})
+
+    def post_alimentation(self, d):
+        if d["action"] not in ("reboot", "poweroff", "suspend"):
+            return self.send(400)
+        threading.Timer(1, admin, args=("alimentation", d["action"])).start()  # laisse partir la réponse d'abord
+        self.send(202)
+
+    def post_eco(self, d):
+        r = admin("eco", "on" if d["actif"] else "off")
+        self.json({"ok": r.returncode == 0, "sortie": r.stderr[-2000:]})
+
+    def post_maj(self, d):
+        r = admin("maj")
+        self.json({"ok": r.returncode == 0, "sortie": r.stderr[-2000:]})
+
+    def post_reglages(self, d):
+        maj = {}
+        if "prix_kwh" in d:
+            maj["prix_kwh"] = max(0.0, min(5.0, float(d["prix_kwh"])))
+        if "favoris" in d:
+            favs = d["favoris"]
+            if not (isinstance(favs, list) and len(favs) <= 50 and all(
+                    isinstance(f, dict) and isinstance(f.get("nom"), str) and isinstance(f.get("commande"), str)
+                    and 0 < len(f["nom"]) <= 60 and 0 < len(f["commande"]) <= 2000 for f in favs)):
+                return self.send(400)
+            maj["favoris"] = [{"nom": f["nom"], "commande": f["commande"]} for f in favs]
+        self.json(sauver_reglages(maj))
+
+    def post_commande(self, d):
+        """Lance une commande comme dans le terminal (même compte, mêmes droits), sortie renvoyée à la page."""
+        cmd = d["commande"]
+        if not isinstance(cmd, str) or not 0 < len(cmd) <= 2000:
+            return self.send(400)
         try:
-            up = socket.create_connection(TTYD, timeout=5)
-        except OSError:
-            return self.send(502, "Terminal indisponible (service ttyd arrêté ?)".encode())
-        up.settimeout(None)
-        ws = self.headers.get("Upgrade", "").lower() == "websocket"
-        lines = [f"{k}: {v}" for k, v in self.headers.items()
-                 if k.lower() not in ("cookie",) and (ws or k.lower() != "connection")]
-        if not ws:
-            lines.append("Connection: close")
-        up.sendall((f"GET {self.path} HTTP/1.1\r\n" + "".join(l + "\r\n" for l in lines) + "\r\n").encode())
-        threading.Thread(target=pipe, args=(self.connection, up), daemon=True).start()
-        pipe(up, self.connection)
-        self.close_connection = True
+            r = subprocess.run(["bash", "-lc", cmd], capture_output=True, text=True, timeout=120, cwd=Path.home(),
+                               stdin=subprocess.DEVNULL)
+            self.json({"code": r.returncode, "sortie": (r.stdout + r.stderr)[-100000:]})
+        except subprocess.TimeoutExpired:
+            self.json({"code": -1, "sortie": "Arrêtée après 2 minutes : lance-la plutôt dans le Terminal."})
 
+    def post_tuer(self, d):
+        pid = d["pid"]
+        if not isinstance(pid, int) or pid <= 1:
+            return self.send(400)
+        r = admin("tuer", pid)
+        self.json({"ok": r.returncode == 0, "sortie": r.stderr[-500:]})
+
+    def post_ia(self, d):
+        modele, action = d["modele"], d["action"]
+        if not (isinstance(modele, str) and MODELE_RE.match(modele)):
+            return self.send(400)
+        try:
+            if action == "liberer":
+                ollama("/api/generate", {"model": modele, "keep_alive": 0}, timeout=30).close()
+            elif action == "supprimer":
+                ollama("/api/delete", {"model": modele}, methode="DELETE").close()
+            elif action == "telecharger":
+                if TELECHARGEMENT.get("statut") not in (None, "terminé") and not TELECHARGEMENT["statut"].startswith("erreur"):
+                    return self.json({"ok": False, "sortie": "Un téléchargement est déjà en cours."})
+                threading.Thread(target=telecharger, args=(modele,), daemon=True).start()
+            else:
+                return self.send(400)
+        except OSError as e:
+            return self.json({"ok": False, "sortie": str(e)})
+        self.json({"ok": True})
+
+    def post_alerte_test(self, d):
+        self.json({"ok": envoyer_alerte("Test : les alertes du serveur arrivent bien sur ton téléphone.")})
+
+
+GET_ROUTES = {
+    "/api/stats": lambda h: stats(),
+    "/api/services": lambda h: etats_services(),
+    "/api/systeme": lambda h: systeme(),
+    "/api/ia": lambda h: ia(),
+    "/api/processus": lambda h: processus(),
+    "/api/wifi": lambda h: wifi(),
+    "/api/favoris": lambda h: reglages()["favoris"],
+    "/api/historique/24h": lambda h: historique(86400),
+    "/api/historique/7j": lambda h: historique(7 * 86400),
+}
+POST_ROUTES = {
+    "/api/wifi": Handler.post_wifi, "/api/service": Handler.post_service, "/api/journal": Handler.post_journal,
+    "/api/alimentation": Handler.post_alimentation, "/api/eco": Handler.post_eco, "/api/maj": Handler.post_maj,
+    "/api/reglages": Handler.post_reglages, "/api/commande": Handler.post_commande, "/api/tuer": Handler.post_tuer,
+    "/api/ia": Handler.post_ia, "/api/alerte-test": Handler.post_alerte_test,
+}
 
 if __name__ == "__main__":
+    reglages()
+    threading.Thread(target=surveiller, daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

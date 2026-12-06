@@ -2,63 +2,112 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Serveur maison</title>
+<meta name="theme-color" content="#0B0B0F">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#09090B;color:#ECECF1;font:15px Inter,system-ui,sans-serif}
 a{color:inherit;text-decoration:none}
 .app{display:flex;min-height:100vh}
-nav{width:260px;flex:none;padding:22px 16px;border-right:1px solid #1A1A22;background:#0B0B0F;display:flex;flex-direction:column;gap:22px}
+nav{width:260px;flex:none;padding:22px 16px;border-right:1px solid #1A1A22;background:#0B0B0F;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh;overflow-y:auto}
 .brand{display:flex;align-items:center;gap:10px;padding:0 8px;font-weight:800;font-size:17px}
-.logo{width:34px;height:34px;border-radius:10px;background:#8B5CF6;display:flex;align-items:center;justify-content:center}
-.group{display:flex;flex-direction:column;gap:4px}
+.logo{width:34px;height:34px;border-radius:10px;background:#8B5CF6;display:flex;align-items:center;justify-content:center;flex:none}
+.group{display:flex;flex-direction:column;gap:2px}
 .group h2{margin:0;font-size:11px;letter-spacing:.12em;color:#71717A;font-weight:700;padding:0 12px 6px}
-.nav-item{display:flex;align-items:center;gap:12px;min-height:40px;padding:0 12px;border-radius:10px;color:#A1A1AA;font-size:14px;border:0;background:none;font-family:inherit;width:100%;text-align:left;cursor:pointer}
+.nav-item{display:flex;align-items:center;gap:12px;min-height:38px;padding:0 12px;border-radius:10px;color:#A1A1AA;font-size:14px;white-space:nowrap}
 .nav-item:hover{background:#15151C;color:#ECECF1}
 .nav-item[aria-current=page]{background:#1B1430;color:#fff;font-weight:600}
 .nav-item[aria-disabled=true]{opacity:.45;cursor:default}
 .nav-item[aria-disabled=true]:hover{background:none;color:#A1A1AA}
 .tag{margin-left:auto;font-size:11px;padding:2px 8px;border-radius:999px;background:#17171F;color:#71717A}
 :focus-visible{outline:2px solid #A78BFA;outline-offset:2px}
-.card{background:#111117;border:1px solid #1F1F28;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px}
-main{flex:1;min-width:0;padding:22px 32px 32px;display:flex;flex-direction:column;gap:22px}
+.card{background:#111117;border:1px solid #1F1F28;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card h2{margin:0;font-size:17px}
+main{flex:1;min-width:0;padding:22px 32px 32px}
 .head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
 h1{margin:0;font-size:30px;font-weight:800}
 .sub{margin:6px 0 0;color:#A1A1AA}
-.pill{padding:4px 10px;border-radius:999px;font-size:12px;background:#0E2A27;color:#5EEAD4}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{padding:4px 10px;border-radius:999px;font-size:12px;background:#0E2A27;color:#5EEAD4;white-space:nowrap}
 .pill.off{background:#2A0E0E;color:#F87171}
+.pill.warn{background:#2A1F0E;color:#FFC46B}
+.pill.grey{background:#17171F;color:#A1A1AA}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
-.label{display:flex;justify-content:space-between;color:#A1A1AA;font-size:13px;gap:8px}
+.grid.wide{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.label{display:flex;justify-content:space-between;align-items:center;color:#A1A1AA;font-size:13px;gap:8px}
 .big{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
-.bar{height:8px;border-radius:4px;background:#1F1F28}
+.bar{height:8px;border-radius:4px;background:#1F1F28;overflow:hidden}
 .bar div{height:8px;border-radius:4px;transition:width .4s}
 .small{font-size:12px;color:#71717A;font-variant-numeric:tabular-nums}
 .temp{font-weight:600;padding:2px 8px;border-radius:999px;background:#0E2A27;color:#5EEAD4}
 .temp.warm{background:#2A1F0E;color:#FFC46B}
 .temp.hot{background:#2A0E0E;color:#F87171}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:#A1A1AA}
-.view{display:none}
+.view{display:none;flex-direction:column;gap:20px}
 .view.on{display:flex}
-.term{flex:1;min-height:70vh;border:1px solid #1F1F28;border-radius:14px;background:#000;width:100%}
+.term{flex:1;min-height:72vh;border:1px solid #1F1F28;border-radius:14px;background:#000;width:100%}
 .mini{margin-top:auto;font-size:12px;color:#A1A1AA}
-.btn{min-height:40px;padding:0 16px;border:0;border-radius:10px;background:#8B5CF6;color:#fff;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+.btn{min-height:38px;padding:0 14px;border:0;border-radius:10px;background:#8B5CF6;color:#fff;font:600 14px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}
 .btn.ghost{background:#17171F;color:#ECECF1;border:1px solid #2A2A35}
+.btn.danger{background:#3A1218;color:#FCA5A5;border:1px solid #5A1D25}
+.btn.small{min-height:32px;padding:0 10px;font-size:13px}
 .btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tabs{display:flex;gap:4px;background:#0E0E13;border:1px solid #1F1F28;border-radius:10px;padding:3px}
+.tabs button{border:0;background:none;color:#A1A1AA;font:500 13px Inter,system-ui,sans-serif;padding:6px 10px;border-radius:8px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:#1B1430;color:#fff}
+input[type=text],input[type=password],input[type=number]{min-height:38px;padding:0 12px;border-radius:10px;border:1px solid #2A2A35;background:#17171F;color:#ECECF1;font:inherit;min-width:0}
+pre{margin:0;background:#050507;border:1px solid #1F1F28;border-radius:12px;padding:12px;font:12.5px ui-monospace,Menlo,Consolas,monospace;color:#D4D4D8;white-space:pre-wrap;word-break:break-word;max-height:420px;overflow:auto}
+.note{color:#A1A1AA;font-size:13px;margin:0;line-height:1.5}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;background:#52525B}
+.dot.active{background:#4ADE80;box-shadow:0 0 0 3px #4ADE8022}
+.dot.failed{background:#F87171;box-shadow:0 0 0 3px #F8717122}
+.dot.activating,.dot.deactivating,.dot.reloading{background:#FFC46B}
+.svc{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid #1A1A22}
+.svc:first-of-type{border-top:0}
+.svc .nom{font-weight:600}
+.svc .row{margin-left:auto}
+.svc pre{flex-basis:100%}
+table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+th{text-align:left;color:#71717A;font-weight:600;font-size:12px;padding:8px 8px;border-bottom:1px solid #1F1F28}
+td{padding:7px 8px;border-bottom:1px solid #17171F}
+td.num,th.num{text-align:right}
+.table-wrap{overflow-x:auto}
+.chart-wrap{display:flex;gap:8px}
+.axis{display:flex;flex-direction:column;justify-content:space-between;font-size:11px;color:#71717A;text-align:right;min-width:42px;font-variant-numeric:tabular-nums}
+.xaxis{display:flex;justify-content:space-between;font-size:11px;color:#71717A;padding-left:50px}
+.switch{position:relative;width:46px;height:26px;flex:none}
+.switch input{appearance:none;width:46px;height:26px;margin:0;border-radius:999px;background:#2A2A35;cursor:pointer;transition:background .2s}
+.switch input:checked{background:#8B5CF6}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
+.switch input:checked::after{left:23px}
 .net{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid #1F1F28;background:#0E0E13;color:#ECECF1;font:inherit;text-align:left;cursor:pointer}
 .net:hover{background:#15151C}
 .net .sig{margin-left:auto;font-size:12px;color:#A1A1AA;font-variant-numeric:tabular-nums}
 .wifi-form{display:flex;gap:8px;flex-wrap:wrap;padding:4px 0 8px}
 .wifi-form[hidden]{display:none}
-.wifi-form input{flex:1;min-width:200px;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #2A2A35;background:#17171F;color:#ECECF1;font:inherit}
-.note{color:#A1A1AA;font-size:13px;margin:0}
-@media (max-width:800px){
+.wifi-form input{flex:1;min-width:200px}
+.appcard .ico{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+@media (max-width:860px){
   .app{flex-direction:column}
-  nav{width:auto;border-right:0;border-bottom:1px solid #1A1A22;gap:12px}
-  .group{flex-direction:row;flex-wrap:wrap}.group h2,.mini{display:none}
-  .nav-item{width:auto}
-  main{padding:18px}
+  nav{width:auto;height:auto;border-right:0;border-bottom:1px solid #1A1A22;gap:10px;padding:12px 12px 8px;padding-top:max(12px,env(safe-area-inset-top));z-index:5}
+  .groups{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px}
+  .groups::-webkit-scrollbar{display:none}
+  .group{flex-direction:row}.group h2,.mini,.group .tag{display:none}
+  main{padding:18px 14px 40px}
+  h1{font-size:24px}
+  .big{font-size:22px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .grid .card{padding:14px}
+  .grid.wide{grid-template-columns:1fr}
 }
+@media (min-width:861px){.groups{display:flex;flex-direction:column;gap:18px}}
 </style>
 </head>
 <body>
@@ -68,13 +117,26 @@ h1{margin:0;font-size:30px;font-weight:800}
     <div class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></div>
     Serveur maison
   </div>
+  <div class="groups">
   <div class="group">
     <h2>SERVEUR</h2>
     <a class="nav-item" href="#accueil" data-view="accueil">Accueil</a>
+    <a class="nav-item" href="#services" data-view="services">Services</a>
+    <a class="nav-item" href="#processus" data-view="processus">Processus</a>
+    <a class="nav-item" href="#systeme" data-view="systeme">Système</a>
+    <a class="nav-item" href="#wifi" data-view="wifi">Wi-Fi</a>
+  </div>
+  <div class="group">
+    <h2>OUTILS</h2>
     <a class="nav-item" href="#terminal" data-view="terminal">Terminal</a>
     <a class="nav-item" href="#claude" data-view="claude">Claude Code</a>
-    <a class="nav-item" href="#wifi" data-view="wifi">Wi-Fi</a>
-    <a class="nav-item" href="https://www.google.com" target="_blank" rel="noopener">Firefox<span class="tag">↗</span></a>
+    <a class="nav-item" href="#commandes" data-view="commandes">Commandes</a>
+    <a class="nav-item" href="#bureau" data-view="bureau">Bureau à distance</a>
+    <a class="nav-item" href="#ia" data-view="ia">IA</a>
+  </div>
+  <div class="group">
+    <h2>APPLICATIONS</h2>
+    <a class="nav-item" href="#applications" data-view="applications">Applications</a>
     <a class="nav-item" id="lien-anna" href="http://localhost:8000/" target="_blank" rel="noopener">Anna<span class="tag">↗</span></a>
   </div>
   <div class="group">
@@ -82,115 +144,415 @@ h1{margin:0;font-size:30px;font-weight:800}
     <span class="nav-item" aria-disabled="true">Minecraft<span class="tag">étape 3</span></span>
     <span class="nav-item" aria-disabled="true">NAS<span class="tag">étape 4</span></span>
   </div>
+  </div>
   <div class="card mini" aria-hidden="true"><div class="label"><span>Processeur</span><span id="mini-cpu">–</span></div><div class="bar"><div id="mini-cpu-bar" style="background:#A78BFA;width:0"></div></div></div>
 </nav>
 
 <main>
-  <section class="view" id="view-accueil" style="flex-direction:column;gap:22px">
+  <!-- Accueil -->
+  <section class="view" id="view-accueil">
     <div class="head">
       <div><h1 id="hello">Bonjour.</h1><p class="sub" id="host">Connexion au serveur…</p></div>
-      <span class="pill" id="status">● En ligne</span>
+      <div class="pills"><span class="pill grey" id="pill-eco" hidden>🌱 Mode éco</span><a class="pill warn" id="pill-maj" href="#systeme" hidden>Redémarrage conseillé</a><span class="pill" id="status">● En ligne</span></div>
     </div>
     <div class="grid" id="cards"></div>
     <div class="card">
-      <div class="label"><h2 style="margin:0;font-size:17px;color:#ECECF1">Utilisation, 2 dernières minutes</h2></div>
-      <svg id="chart" viewBox="0 0 600 160" preserveAspectRatio="none" style="width:100%;height:160px" role="img" aria-label="Courbes d'utilisation du processeur et des cartes graphiques"></svg>
+      <div class="label" style="flex-wrap:wrap">
+        <h2 style="color:#ECECF1">Historique</h2>
+        <div class="row">
+          <div class="tabs" id="tabs-mesure" role="group" aria-label="Mesure"><button data-v="usage" aria-pressed="true">Utilisation</button><button data-v="temp" aria-pressed="false">Températures</button><button data-v="watts" aria-pressed="false">Consommation</button></div>
+          <div class="tabs" id="tabs-periode" role="group" aria-label="Période"><button data-v="live" aria-pressed="true">2 min</button><button data-v="24h" aria-pressed="false">24 h</button><button data-v="7j" aria-pressed="false">7 jours</button></div>
+        </div>
+      </div>
+      <div class="chart-wrap"><div class="axis" id="axis"></div><svg id="chart" viewBox="0 0 600 180" preserveAspectRatio="none" style="width:100%;height:180px;flex:1;min-width:0" role="img" aria-label="Courbes de l'historique"></svg></div>
+      <div class="xaxis"><span id="x-debut"></span><span>maintenant</span></div>
       <div class="legend" id="legend"></div>
     </div>
   </section>
-  <section class="view" id="view-terminal" style="flex-direction:column;gap:12px"><h1>Terminal</h1></section>
-  <section class="view" id="view-claude" style="flex-direction:column;gap:12px"><h1>Claude Code</h1></section>
-  <section class="view" id="view-wifi" style="flex-direction:column;gap:16px;max-width:640px">
+
+  <!-- Services -->
+  <section class="view" id="view-services">
+    <div class="head"><div><h1>Services</h1><p class="sub">Ce qui tourne sur le serveur. Vert = en marche, rouge = en panne.</p></div></div>
+    <div class="card" id="svc-list">Chargement…</div>
+  </section>
+
+  <!-- Processus -->
+  <section class="view" id="view-processus">
+    <div class="head"><div><h1>Processus</h1><p class="sub">Les programmes qui utilisent le plus le processeur et les cartes graphiques, en direct.</p></div></div>
+    <div class="card table-wrap"><table><thead><tr><th>Programme</th><th>Compte</th><th class="num">Processeur</th><th class="num">Mémoire</th><th class="num">Carte graph.</th><th></th></tr></thead><tbody id="proc-list"></tbody></table></div>
+  </section>
+
+  <!-- Système -->
+  <section class="view" id="view-systeme">
+    <div class="head"><div><h1>Système</h1><p class="sub">Alimentation, économies d'énergie, mises à jour et alertes.</p></div></div>
+    <div class="grid wide">
+      <div class="card">
+        <h2>Alimentation</h2>
+        <p class="note">Veille : le serveur consomme très peu ; pour le réveiller, appuie sur le bouton (plus tard : réveil à distance par le portable). Éteint : il faut appuyer sur le bouton.</p>
+        <div class="row"><button class="btn ghost" data-alim="reboot">Redémarrer</button><button class="btn ghost" data-alim="suspend">Mettre en veille</button><button class="btn danger" data-alim="poweroff">Éteindre</button></div>
+      </div>
+      <div class="card">
+        <div class="label"><h2 style="color:#ECECF1">Mode éco</h2><span class="switch"><input type="checkbox" role="switch" id="eco" aria-label="Mode éco"></span></div>
+        <p class="note">Limite les cartes graphiques à 60 % de leur puissance et coupe le turbo du processeur : moins de chaleur, de bruit et d'électricité. Anna répond un peu plus lentement. Reste actif après un redémarrage.</p>
+        <p class="note" id="eco-msg" role="status"></p>
+      </div>
+      <div class="card">
+        <div class="label"><h2 style="color:#ECECF1">Mises à jour</h2><span class="pill" id="maj-etat">à jour</span></div>
+        <p class="note">Les correctifs de sécurité s'installent tout seuls chaque nuit. Le bouton installe aussi tout le reste (programmes, Firefox…).</p>
+        <div class="row"><button class="btn" id="maj-btn">Tout mettre à jour</button></div>
+        <pre id="maj-journal" hidden></pre>
+      </div>
+      <div class="card">
+        <h2>Alertes sur ton téléphone</h2>
+        <p class="note">Température trop haute, disque presque plein, service en panne, redémarrage du serveur. Installe l'application <b>ntfy</b> (Android / iPhone), touche <b>+</b>, et abonne-toi à ce sujet (garde-le secret) :</p>
+        <pre id="ntfy-sujet">…</pre>
+        <div class="row"><button class="btn ghost" id="ntfy-test">Envoyer un test</button><span class="note" id="ntfy-msg" role="status"></span></div>
+      </div>
+      <div class="card">
+        <h2>Électricité</h2>
+        <p class="note">Prix de ton électricité, pour estimer le coût du serveur sur la page d'accueil (en Suisse, souvent entre 0.25 et 0.35 CHF/kWh : regarde ta facture d'électricité).</p>
+        <form class="row" id="prix-form"><input type="number" id="prix" step="0.01" min="0" max="5" aria-label="Prix en CHF par kWh" style="width:110px"><span class="note">CHF / kWh</span><button class="btn ghost">Enregistrer</button></form>
+        <p class="note" id="conso-jour"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Wi-Fi -->
+  <section class="view" id="view-wifi" style="max-width:640px">
     <div class="head"><h1>Wi-Fi</h1><button class="btn ghost" id="wifi-scan" type="button">Actualiser</button></div>
     <p class="note">Si tu changes de réseau à distance, cette page se coupe quelques secondes, le temps que Tailscale se reconnecte. Si la connexion échoue, le serveur revient sur l'ancien Wi-Fi.</p>
     <p class="note" id="wifi-msg" role="status" aria-live="polite"></p>
     <div class="card" id="wifi-list" style="gap:8px">Recherche des réseaux…</div>
   </section>
+
+  <!-- Terminaux -->
+  <section class="view" id="view-terminal"><h1>Terminal</h1></section>
+  <section class="view" id="view-claude"><h1>Claude Code</h1></section>
+
+  <!-- Commandes -->
+  <section class="view" id="view-commandes">
+    <div class="head"><div><h1>Commandes</h1><p class="sub">Tes commandes fréquentes en un clic. Pour celles qui demandent <code>sudo</code> ou durent longtemps, utilise le Terminal.</p></div></div>
+    <div class="card"><div class="row" id="fav-list"></div></div>
+    <div class="card">
+      <form class="row" id="cmd-form"><input type="text" id="cmd" placeholder="Commande, par ex. uptime" aria-label="Commande" style="flex:2;min-width:220px" autocomplete="off" spellcheck="false"><input type="text" id="cmd-nom" placeholder="Nom (pour l'enregistrer)" aria-label="Nom du favori" style="flex:1;min-width:160px"><button class="btn">Lancer</button><button class="btn ghost" type="button" id="cmd-save">Ajouter aux favoris</button></form>
+      <div class="label"><span id="cmd-titre">Résultat</span><span id="cmd-code"></span></div>
+      <pre id="cmd-sortie">Clique sur une commande.</pre>
+    </div>
+  </section>
+
+  <!-- Bureau à distance -->
+  <section class="view" id="view-bureau">
+    <div class="head"><div><h1>Bureau à distance</h1><p class="sub">Un bureau du serveur avec Firefox, comme si tu étais devant (indépendant de l'écran branché).</p></div><button class="btn ghost" id="bureau-plein">Plein écran</button></div>
+  </section>
+
+  <!-- IA -->
+  <section class="view" id="view-ia">
+    <div class="head"><div><h1>IA</h1><p class="sub">Les modèles d'Ollama : celui qui est chargé dans les cartes graphiques et ceux qui sont installés.</p></div></div>
+    <p class="note" id="ia-erreur" role="alert"></p>
+    <div class="grid" id="ia-gpus"></div>
+    <div class="card"><h2>Chargé en mémoire</h2><div id="ia-charges"></div></div>
+    <div class="card"><h2>Installés</h2><div class="table-wrap"><table><thead><tr><th>Modèle</th><th class="num">Taille</th><th></th></tr></thead><tbody id="ia-installes"></tbody></table></div></div>
+    <div class="card">
+      <h2>Télécharger un modèle</h2>
+      <p class="note">Nom tel qu'il apparaît sur ollama.com/library, par ex. <code>qwen3:8b</code> ou <code>gemma3:12b</code>.</p>
+      <form class="row" id="ia-form"><input type="text" id="ia-modele" aria-label="Nom du modèle" placeholder="qwen3:8b" style="flex:1;min-width:200px" spellcheck="false" autocomplete="off"><button class="btn">Télécharger</button></form>
+      <div id="ia-dl" hidden><div class="label"><span id="ia-dl-txt"></span><span id="ia-dl-pct"></span></div><div class="bar"><div id="ia-dl-bar" style="background:#8B5CF6;width:0"></div></div></div>
+    </div>
+  </section>
+
+  <!-- Applications -->
+  <section class="view" id="view-applications">
+    <div class="head"><div><h1>Applications</h1><p class="sub">Accessibles depuis tes appareils connectés à Tailscale.</p></div></div>
+    <div class="grid wide" id="apps"></div>
+  </section>
 </main>
 </div>
 
 <script>
-const COLORS = ['#A78BFA', '#2DD4BF', '#FFB547', '#F472B6'];
-const history = {};          // nom de la courbe -> dernières valeurs
-const MAX_POINTS = 60;       // 60 × 2 s = 2 minutes
+const $ = id => document.getElementById(id);
+const COLORS = ['#A78BFA', '#2DD4BF', '#FFB547', '#F472B6', '#4ADE80', '#60A5FA'];
+const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const gib = b => (b / 1073741824).toLocaleString('fr-CH', {maximumFractionDigits: 1}) + ' Go';
+const mib = m => m >= 1024 ? (m / 1024).toLocaleString('fr-CH', {maximumFractionDigits: 1}) + ' Go' : Math.round(m) + ' Mo';
 const pct = v => v == null ? '–' : Math.round(v) + ' %';
+const chf = v => v.toLocaleString('fr-CH', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' CHF';
+const HTTPS = location.protocol === 'https:';
+const url = (https, local) => HTTPS ? `https://${location.hostname}:${https}/` : `http://localhost:${local}/`;
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  if (r.status === 401 || (r.redirected && r.url.includes('/login'))) { location.href = '/login'; throw new Error('connexion'); }
+  return (r.headers.get('content-type') || '').includes('json') ? r.json() : r;
+}
+
+// ---------- Accueil : cartes et historique ----------
+let last = null, sys = null;
+const live = [];   // 60 mesures × 2 s = 2 minutes
+let mesure = 'usage', periode = 'live', histo = [];
 
 function tempBadge(t) {
   if (t == null) return '';
-  const cls = t >= 85 ? 'hot' : t >= 70 ? 'warm' : '';
-  return `<span class="temp ${cls}">${Math.round(t)} °C</span>`;
+  return `<span class="temp ${t >= 85 ? 'hot' : t >= 70 ? 'warm' : ''}">${Math.round(t)} °C</span>`;
 }
-
-function card(title, usage, temp, detail, color) {
-  return `<div class="card">
-    <div class="label"><span>${title}</span>${tempBadge(temp)}</div>
-    <div class="big">${pct(usage)}</div>
-    <div class="bar"><div style="width:${usage || 0}%;background:${color}"></div></div>
+function card(title, usage, temp, detail, color, big) {
+  return `<div class="card"><div class="label"><span>${title}</span>${tempBadge(temp)}</div>
+    <div class="big">${big ?? pct(usage)}</div>
+    <div class="bar"><div style="width:${Math.min(usage || 0, 100)}%;background:${color}"></div></div>
     <div class="small">${detail}</div></div>`;
 }
+const gpuName = g => g.name.replace(/^NVIDIA (GeForce )?/, '');
 
-function push(name, v) {
-  (history[name] ||= []).push(v || 0);
-  if (history[name].length > MAX_POINTS) history[name].shift();
+function cartesAccueil(s) {
+  const c = [card('Processeur · i9-12900KF', s.cpu.usage, s.cpu.temp, `${s.cpu.threads} cœurs logiques` + (s.cpu.power != null ? ` · ${Math.round(s.cpu.power)} W` : ''), COLORS[0])];
+  s.gpus.forEach((g, i) => c.push(card(gpuName(g), g.usage, g.temp,
+    `Mémoire ${mib(g.mem_used)} / ${mib(g.mem_total)}` + (g.power != null ? ` · ${Math.round(g.power)} W` : ''), COLORS[(i + 1) % 6])));
+  if (!s.gpus.length) c.push(card('Cartes graphiques', null, null, 'Pilote NVIDIA non détecté : lance « nvidia-smi » dans le Terminal', '#52525B'));
+  c.push(card('Mémoire vive', 100 * s.ram.used / s.ram.total, null, `${gib(s.ram.used)} / ${gib(s.ram.total)}`, '#4ADE80'));
+  c.push(card('SSD', 100 * s.disk.used / s.disk.total, s.disk.temp, `${gib(s.disk.used)} / ${gib(s.disk.total)}`, '#60A5FA'));
+  // coût : moyenne des dernières 24 h si l'historique existe, sinon la consommation actuelle
+  const prix = sys?.prix_kwh ?? 0.3, kwh = sys?.kwh_jour ?? s.watts * 24 / 1000;
+  c.push(card('Consommation (estimation)', s.watts / 6, null, `≈ ${chf(kwh * prix)} / jour · ${chf(kwh * prix * 30)} / mois`, '#FFB547', `${s.watts} W`));
+  $('cards').innerHTML = c.join('');
+}
+
+function series(points) {
+  const n = Math.max(0, ...points.map(p => p.gpus.length));
+  const names = (last?.gpus || []).map(gpuName);
+  const s = [];
+  if (mesure === 'usage') {
+    s.push({nom: 'Processeur', v: points.map(p => p.cpu)});
+    for (let i = 0; i < n; i++) s.push({nom: names[i] || `Carte ${i}`, v: points.map(p => p.gpus[i]?.[0])});
+    s.push({nom: 'Mémoire vive', v: points.map(p => p.ram)});
+  } else if (mesure === 'temp') {
+    s.push({nom: 'Processeur', v: points.map(p => p.cpu_t)});
+    for (let i = 0; i < n; i++) s.push({nom: names[i] || `Carte ${i}`, v: points.map(p => p.gpus[i]?.[1])});
+  } else s.push({nom: 'Serveur entier', v: points.map(p => p.w)});
+  return s;
 }
 
 function drawChart() {
-  const names = Object.keys(history);
-  document.getElementById('chart').innerHTML = names.map((n, i) => {
-    const pts = history[n].map((v, j) => `${j * 600 / (MAX_POINTS - 1)},${160 - v * 1.5 - 4}`).join(' ');
-    return `<polyline points="${pts}" fill="none" stroke="${COLORS[i % 4]}" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`;
+  const points = periode === 'live' ? live : histo;
+  const s = series(points);
+  const unit = mesure === 'temp' ? ' °C' : mesure === 'watts' ? ' W' : ' %';
+  const max = mesure === 'watts' ? Math.max(100, Math.ceil(Math.max(0, ...s[0].v.filter(v => v != null)) * 1.2 / 50) * 50) : 100;
+  const W = 600, H = 180, n = Math.max(points.length - 1, 1);
+  const grid = [0.25, 0.5, 0.75].map(f => `<line x1="0" x2="${W}" y1="${H * f}" y2="${H * f}" stroke="#1F1F28" vector-effect="non-scaling-stroke"/>`).join('');
+  const lines = s.map((se, i) => {
+    // une valeur manquante coupe la courbe au lieu de la faire tomber à zéro
+    const segs = [[]];
+    se.v.forEach((v, j) => v == null ? segs.push([]) : segs[segs.length - 1].push(`${j * W / n},${H - 3 - (v / max) * (H - 6)}`));
+    return segs.filter(g => g.length).map(g => `<polyline points="${g.join(' ')}" fill="none" stroke="${COLORS[i % 6]}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`).join('');
   }).join('');
-  document.getElementById('legend').innerHTML = names.map((n, i) => `<span><span style="color:${COLORS[i % 4]}">■</span> ${n}</span>`).join('');
+  $('chart').innerHTML = grid + lines;
+  $('axis').innerHTML = [max, max * .75, max / 2, max / 4, 0].map(v => `<span>${Math.round(v)}${unit}</span>`).join('');
+  $('legend').innerHTML = s.map((se, i) => `<span><span style="color:${COLORS[i % 6]}">■</span> ${esc(se.nom)}</span>`).join('');
+  $('x-debut').textContent = periode === 'live' ? 'il y a 2 min' : points.length ? new Date(points[0].t * 1000).toLocaleString('fr-CH', {weekday: 'short', hour: '2-digit', minute: '2-digit'}) : 'pas encore de données (une mesure par minute)';
 }
+
+function tabs(id, cb) {
+  $(id).querySelectorAll('button').forEach(b => b.onclick = () => {
+    $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    cb(b.dataset.v);
+  });
+}
+tabs('tabs-mesure', v => { mesure = v; drawChart(); });
+tabs('tabs-periode', async v => { periode = v; if (v !== 'live') histo = await api('/api/historique/' + v); drawChart(); });
 
 async function refresh() {
   try {
-    const r = await fetch('/api/stats');
-    if (r.redirected) return location.href = '/login';
-    const s = await r.json();
+    const s = last = await api('/api/stats');
     const h = Math.floor(s.uptime / 3600), m = Math.floor(s.uptime % 3600 / 60);
-    document.getElementById('host').textContent = `${s.host} · allumé depuis ${h} h ${m} min`;
-    const st = document.getElementById('status'); st.textContent = '● En ligne'; st.className = 'pill';
-    const cards = [card('Processeur · i9-12900KF', s.cpu.usage, s.cpu.temp, `${s.cpu.threads} cœurs logiques`, COLORS[0])];
-    push('Processeur', s.cpu.usage);
-    s.gpus.forEach((g, i) => {
-      const name = g.name.replace(/^NVIDIA (GeForce )?/, '');
-      cards.push(card(name, g.usage, g.temp,
-        `Mémoire ${Math.round(g.mem_used)} / ${Math.round(g.mem_total)} Mo` + (g.power != null ? ` · ${Math.round(g.power)} W` : ''),
-        COLORS[(i + 1) % 4]));
-      push(name, g.usage);
-    });
-    if (!s.gpus.length) cards.push(card('Cartes graphiques', null, null, 'Pilote NVIDIA non détecté : lance « nvidia-smi » dans le Terminal', '#52525B'));
-    cards.push(card('Mémoire vive', 100 * s.ram.used / s.ram.total, null, `${gib(s.ram.used)} / ${gib(s.ram.total)}`, '#4ADE80'));
-    cards.push(card('SSD', 100 * s.disk.used / s.disk.total, s.disk.temp, `${gib(s.disk.used)} / ${gib(s.disk.total)}`, '#60A5FA'));
-    document.getElementById('cards').innerHTML = cards.join('');
-    document.getElementById('mini-cpu').textContent = pct(s.cpu.usage);
-    document.getElementById('mini-cpu-bar').style.width = (s.cpu.usage || 0) + '%';
-    drawChart();
+    $('host').textContent = `${s.host} · allumé depuis ${h >= 24 ? Math.floor(h / 24) + ' j ' : ''}${h % 24} h ${m} min`;
+    $('status').textContent = '● En ligne'; $('status').className = 'pill';
+    live.push({cpu: s.cpu.usage, cpu_t: s.cpu.temp, w: s.watts, ram: 100 * s.ram.used / s.ram.total, gpus: s.gpus.map(g => [g.usage, g.temp])});
+    if (live.length > 60) live.shift();
+    $('mini-cpu').textContent = pct(s.cpu.usage);
+    $('mini-cpu-bar').style.width = (s.cpu.usage || 0) + '%';
+    if (vue === 'accueil') { cartesAccueil(s); if (periode === 'live') drawChart(); }
+    if (vue === 'ia') gpusIA(s);
   } catch {
-    const st = document.getElementById('status'); st.textContent = '● Hors ligne'; st.className = 'pill off';
+    $('status').textContent = '● Hors ligne'; $('status').className = 'pill off';
   }
 }
 
-// Les terminaux sont créés à la première ouverture puis gardés, pour ne pas perdre la session en changeant d'onglet.
-const TERMS = {terminal: '/term/', claude: '/term/?arg=claude'};
-function show() {
-  const view = (location.hash.slice(1) || 'accueil');
-  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'view-' + view));
-  document.querySelectorAll('[data-view]').forEach(a => a.dataset.view === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  const sec = document.getElementById('view-' + view);
-  if (TERMS[view] && !sec.querySelector('iframe')) {
-    sec.insertAdjacentHTML('beforeend', `<iframe class="term" src="${TERMS[view]}" title="${view === 'claude' ? 'Claude Code' : 'Terminal'}"></iframe>`);
-  }
+async function refreshSysteme() {
+  try { sys = await api('/api/systeme'); } catch { return; }
+  $('pill-eco').hidden = !sys.eco;
+  $('pill-maj').hidden = !sys.redemarrage;
+  if (vue !== 'systeme') return;
+  $('eco').checked = sys.eco;
+  $('maj-etat').textContent = sys.maj_en_cours ? 'mise à jour en cours…' : sys.redemarrage ? 'redémarrage conseillé' : 'à jour';
+  $('maj-etat').className = 'pill' + (sys.maj_en_cours || sys.redemarrage ? ' warn' : '');
+  $('maj-btn').disabled = sys.maj_en_cours;
+  $('maj-journal').hidden = !sys.journal_maj; $('maj-journal').textContent = sys.journal_maj;
+  $('ntfy-sujet').textContent = sys.ntfy;
+  if (document.activeElement !== $('prix')) $('prix').value = sys.prix_kwh;
+  $('conso-jour').textContent = sys.kwh_jour ? `Dernières 24 h : ${sys.kwh_jour.toLocaleString('fr-CH')} kWh ≈ ${chf(sys.kwh_jour * sys.prix_kwh)}.` : '';
 }
-// Wi-Fi : liste des réseaux autour du serveur, clic = formulaire de connexion
-const esc = t => t.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+
+// ---------- Services et applications ----------
+const APPS = {
+  anna: ['🤖', 'Ton IA : discussion, voix, caméra.', '#8B5CF6'],
+  'homelab-comfyui': ['🎨', 'Génère des images (carte RTX 5050). Libère la mémoire d\'Anna au démarrage.', '#F472B6'],
+  jellyfin: ['🎬', 'Tes films et séries en streaming sur tous tes appareils.', '#60A5FA'],
+  immich: ['📷', 'Tes photos : sauvegarde du téléphone et recherche par l\'IA.', '#2DD4BF'],
+  vaultwarden: ['🔐', 'Gestionnaire de mots de passe (application Bitwarden).', '#4ADE80'],
+  adguard: ['🛡️', 'Bloque les pubs et les traqueurs sur tous tes appareils.', '#FFB547'],
+};
+const NOMS = {anna: 'Anna', 'homelab-comfyui': 'ComfyUI', jellyfin: 'Jellyfin', immich: 'Immich', vaultwarden: 'Vaultwarden', adguard: 'AdGuard Home'};
+const ETATS = {active: 'en marche', inactive: 'arrêté', failed: 'en panne', activating: 'démarrage…', deactivating: 'arrêt…'};
+const CRITIQUES = {'homelab-dashboard': 1, tailscaled: 1, NetworkManager: 1};
+let services = [];
+
+async function action(id, act, btn) {
+  if (act !== 'start' && CRITIQUES[id] && !confirm('Attention : tu risques de perdre l\'accès au serveur à distance pendant un moment. Continuer ?')) return;
+  if (act === 'stop' && !CRITIQUES[id] && !confirm('Arrêter ce service ?')) return;
+  btn.disabled = true; btn.textContent = '…';
+  const r = await api('/api/service', {id, action: act}).catch(() => null);
+  if (r && !r.ok) alert('Échec :\n' + r.sortie);
+  loadServices();
+}
+function boutons(s) {
+  return s.etat === 'active'
+    ? `<button class="btn ghost small" data-act="restart">Redémarrer</button><button class="btn ghost small" data-act="stop">Arrêter</button>`
+    : `<button class="btn small" data-act="start">Démarrer</button>`;
+}
+async function loadServices() {
+  try { services = await api('/api/services'); } catch { return; }
+  $('svc-list').innerHTML = services.map(s => `<div class="svc" data-id="${s.id}">
+      <span class="dot ${s.etat}"></span><span class="nom">${esc(s.nom)}</span><span class="small">${ETATS[s.etat] || s.etat}</span>
+      <div class="row">${boutons(s)}<button class="btn ghost small" data-journal aria-expanded="false">Journal</button></div></div>`).join('');
+  $('svc-list').querySelectorAll('.svc').forEach(el => {
+    el.querySelectorAll('[data-act]').forEach(b => b.onclick = () => action(el.dataset.id, b.dataset.act, b));
+    el.querySelector('[data-journal]').onclick = async e => {
+      const old = el.querySelector('pre');
+      if (old) { old.remove(); e.target.setAttribute('aria-expanded', false); return; }
+      e.target.setAttribute('aria-expanded', true);
+      const r = await api('/api/journal', {id: el.dataset.id});
+      el.insertAdjacentHTML('beforeend', `<pre>${esc(r.sortie || 'Journal vide.')}</pre>`);
+      el.querySelector('pre').scrollTop = 1e9;
+    };
+  });
+  if (vue === 'applications') drawApps();
+}
+function drawApps() {
+  const par = Object.fromEntries(services.map(s => [s.id, s]));
+  $('apps').innerHTML = Object.entries(APPS).map(([id, [ico, desc, col]]) => {
+    const s = par[id];
+    return `<div class="card appcard" data-id="${id}">
+      <div class="row"><span class="ico" style="background:${col}22">${ico}</span><div><h2>${NOMS[id]}</h2><span class="small"><span class="dot ${s?.etat || ''}" style="display:inline-block;margin-right:6px"></span>${s ? ETATS[s.etat] || s.etat : 'pas encore installé'}</span></div></div>
+      <p class="note">${desc}</p>
+      <div class="row">${s ? (s.etat === 'active' ? `<a class="btn" href="${url(s.https, s.local)}" target="_blank" rel="noopener">Ouvrir ↗</a>` : '') + boutons(s)
+        : '<span class="note">Installe-le avec <code>sudo bash ~/serveur/apps/install.sh</code></span>'}</div></div>`;
+  }).join('');
+  $('apps').querySelectorAll('.appcard').forEach(el => el.querySelectorAll('[data-act]').forEach(b => b.onclick = () => action(el.dataset.id, b.dataset.act, b)));
+}
+
+// ---------- Processus ----------
+async function loadProcessus() {
+  let p; try { p = await api('/api/processus'); } catch { return; }
+  $('proc-list').innerHTML = p.map(x => `<tr><td>${esc(x.nom)} <span class="small">${x.pid}</span></td><td>${esc(x.user)}</td>
+    <td class="num">${x.cpu.toLocaleString('fr-CH')} %</td><td class="num">${mib(x.ram / 1048576)}</td><td class="num">${x.vram ? mib(x.vram) : ''}</td>
+    <td class="num"><button class="btn ghost small" data-pid="${x.pid}" data-nom="${esc(x.nom)}" aria-label="Arrêter ${esc(x.nom)}">Arrêter</button></td></tr>`).join('');
+  $('proc-list').querySelectorAll('[data-pid]').forEach(b => b.onclick = async () => {
+    if (!confirm(`Arrêter « ${b.dataset.nom} » (n° ${b.dataset.pid}) ? S'il fait partie d'un service, celui-ci peut redémarrer tout seul.`)) return;
+    const r = await api('/api/tuer', {pid: +b.dataset.pid});
+    if (!r.ok) alert('Échec : ' + r.sortie);
+    loadProcessus();
+  });
+}
+
+// ---------- Système ----------
+document.querySelectorAll('[data-alim]').forEach(b => b.onclick = async () => {
+  const txt = {reboot: 'Redémarrer le serveur ? Il revient dans 1 à 2 minutes.', suspend: 'Mettre le serveur en veille ? Tu ne pourras plus le joindre à distance jusqu\'à ce qu\'il soit réveillé (bouton d\'allumage).', poweroff: 'Éteindre le serveur ? Il faudra appuyer sur son bouton pour le rallumer.'}[b.dataset.alim];
+  if (!confirm(txt)) return;
+  await api('/api/alimentation', {action: b.dataset.alim});
+  $('status').textContent = '● ' + b.textContent + '…'; $('status').className = 'pill warn';
+});
+$('eco').onchange = async e => {
+  $('eco-msg').textContent = 'Application…';
+  const r = await api('/api/eco', {actif: e.target.checked});
+  $('eco-msg').textContent = r.ok ? (e.target.checked ? 'Mode éco activé.' : 'Pleine puissance.') : 'Échec : ' + r.sortie;
+  refreshSysteme();
+};
+$('maj-btn').onclick = async () => {
+  const r = await api('/api/maj', {});
+  if (!r.ok) alert(r.sortie);
+  setTimeout(refreshSysteme, 1500);
+};
+$('ntfy-test').onclick = async () => {
+  const r = await api('/api/alerte-test', {});
+  $('ntfy-msg').textContent = r.ok ? 'Envoyé : regarde ton téléphone.' : 'Échec de l\'envoi (pas d\'internet ?).';
+};
+$('prix-form').onsubmit = async e => {
+  e.preventDefault();
+  await api('/api/reglages', {prix_kwh: parseFloat($('prix').value) || 0});
+  refreshSysteme();
+};
+
+// ---------- Commandes ----------
+let favoris = [];
+async function loadFavoris() {
+  favoris = await api('/api/favoris');
+  $('fav-list').innerHTML = favoris.map((f, i) => `<span class="row" style="gap:0"><button class="btn ghost" data-i="${i}" title="${esc(f.commande)}" style="border-radius:10px 0 0 10px">${esc(f.nom)}</button><button class="btn ghost" data-suppr="${i}" aria-label="Retirer ${esc(f.nom)} des favoris" style="border-radius:0 10px 10px 0;border-left:0;padding:0 10px;color:#71717A">×</button></span>`).join('') || '<span class="note">Aucun favori.</span>';
+  $('fav-list').querySelectorAll('[data-i]').forEach(b => b.onclick = () => lancer(favoris[b.dataset.i].commande, favoris[b.dataset.i].nom));
+  $('fav-list').querySelectorAll('[data-suppr]').forEach(b => b.onclick = async () => {
+    if (!confirm(`Retirer « ${favoris[b.dataset.suppr].nom} » ?`)) return;
+    favoris.splice(+b.dataset.suppr, 1);
+    await api('/api/reglages', {favoris}); loadFavoris();
+  });
+}
+async function lancer(commande, nom) {
+  $('cmd-titre').textContent = (nom ? nom + ' · ' : '') + commande;
+  $('cmd-sortie').textContent = 'En cours…'; $('cmd-code').textContent = '';
+  const r = await api('/api/commande', {commande});
+  $('cmd-sortie').textContent = r.sortie || '(aucune sortie)';
+  $('cmd-code').innerHTML = r.code === 0 ? '<span class="pill">réussie</span>' : `<span class="pill off">code ${r.code}</span>`;
+}
+$('cmd-form').onsubmit = e => { e.preventDefault(); if ($('cmd').value.trim()) lancer($('cmd').value.trim()); };
+$('cmd-save').onclick = async () => {
+  const commande = $('cmd').value.trim(), nom = $('cmd-nom').value.trim() || commande.slice(0, 40);
+  if (!commande) return $('cmd').focus();
+  favoris.push({nom, commande});
+  await api('/api/reglages', {favoris});
+  $('cmd').value = $('cmd-nom').value = ''; loadFavoris();
+};
+
+// ---------- IA ----------
+function gpusIA(s) {
+  $('ia-gpus').innerHTML = s.gpus.map((g, i) => card(gpuName(g) + ' · mémoire', 100 * g.mem_used / g.mem_total, g.temp, `${mib(g.mem_used)} / ${mib(g.mem_total)} · calcul ${pct(g.usage)}`, COLORS[(i + 1) % 6], mib(g.mem_used))).join('');
+}
+async function loadIA() {
+  let d; try { d = await api('/api/ia'); } catch { return; }
+  $('ia-erreur').textContent = d.erreur || '';
+  $('ia-charges').innerHTML = d.charges.length ? d.charges.map(m => `<div class="svc"><span class="dot active"></span><span class="nom">${esc(m.nom)}</span>
+      <span class="small">${gib(m.vram)} dans les cartes graphiques${m.vram < m.taille ? ` · ${Math.round(100 * (1 - m.vram / m.taille))} % sur le processeur (plus lent)` : ' · 100 % carte graphique'}${m.jusqua ? ' · libéré tout seul à ' + new Date(m.jusqua).toLocaleTimeString('fr-CH', {hour: '2-digit', minute: '2-digit'}) : ''}</span>
+      <div class="row"><button class="btn ghost small" data-liberer="${esc(m.nom)}">Libérer la mémoire</button></div></div>`).join('')
+    : '<p class="note">Aucun modèle chargé : il se charge tout seul quand Anna en a besoin.</p>';
+  $('ia-installes').innerHTML = d.installes.map(m => `<tr><td>${esc(m.nom)}</td><td class="num">${gib(m.taille)}</td><td class="num"><button class="btn ghost small" data-suppr="${esc(m.nom)}" aria-label="Supprimer ${esc(m.nom)}">Supprimer</button></td></tr>`).join('');
+  const dl = d.telechargement;
+  $('ia-dl').hidden = !dl.modele;
+  if (dl.modele) { $('ia-dl-txt').textContent = `${dl.modele} : ${dl.statut}`; $('ia-dl-pct').textContent = dl.pourcent + ' %'; $('ia-dl-bar').style.width = dl.pourcent + '%'; }
+  document.querySelectorAll('[data-liberer]').forEach(b => b.onclick = async () => { await api('/api/ia', {action: 'liberer', modele: b.dataset.liberer}); loadIA(); });
+  $('ia-installes').querySelectorAll('[data-suppr]').forEach(b => b.onclick = async () => {
+    if (!confirm(`Supprimer le modèle « ${b.dataset.suppr} » du disque ?`)) return;
+    await api('/api/ia', {action: 'supprimer', modele: b.dataset.suppr}); loadIA();
+  });
+}
+$('ia-form').onsubmit = async e => {
+  e.preventDefault();
+  const modele = $('ia-modele').value.trim(); if (!modele) return;
+  const r = await api('/api/ia', {action: 'telecharger', modele});
+  if (!r.ok) alert(r.sortie || 'Nom de modèle invalide.');
+  $('ia-modele').value = ''; loadIA();
+};
+
+// ---------- Wi-Fi ----------
 async function wifiList() {
-  const list = document.getElementById('wifi-list');
+  const list = $('wifi-list');
   try {
-    const w = await (await fetch('/api/wifi')).json();
-    document.getElementById('wifi-msg').textContent = w.erreur || w.message;
+    const w = await api('/api/wifi');
+    $('wifi-msg').textContent = w.erreur || w.message;
     list.innerHTML = w.reseaux.length ? w.reseaux.map((r, i) => `<div>
       <button class="net" type="button" data-i="${i}" aria-expanded="false">${r.securise ? '🔒' : '🔓'} ${esc(r.ssid)}${r.actif ? ' <span class="pill">connecté</span>' : ''}<span class="sig">${r.signal} %</span></button>
       <form class="wifi-form" hidden><input type="password" placeholder="${r.securise ? 'Mot de passe (vide si déjà enregistré)' : 'Réseau ouvert'}" aria-label="Mot de passe de ${esc(r.ssid)}" autocomplete="off" ${r.securise ? '' : 'disabled'}><button class="btn">Se connecter</button></form></div>`).join('')
@@ -203,21 +565,42 @@ async function wifiList() {
       e.preventDefault();
       const r = w.reseaux[i], mdp = f.querySelector('input').value;
       if (!r.actif && !confirm(`Passer le serveur sur « ${r.ssid} » ?`)) return;
-      const res = await fetch('/api/wifi', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ssid: r.ssid, password: mdp})});
-      document.getElementById('wifi-msg').textContent = res.ok ? `Connexion à « ${r.ssid} »…` : 'Mot de passe invalide (8 à 63 caractères).';
+      const res = await api('/api/wifi', {ssid: r.ssid, password: mdp});
+      $('wifi-msg').textContent = res.ok ? `Connexion à « ${r.ssid} »…` : 'Mot de passe invalide (8 à 63 caractères).';
       if (res.ok) setTimeout(wifiList, 8000);
     });
   } catch { list.textContent = 'Serveur injoignable pour le moment : réessaie dans quelques secondes.'; }
 }
-document.getElementById('wifi-scan').onclick = wifiList;
-window.addEventListener('hashchange', () => location.hash === '#wifi' && wifiList());
-if (location.hash === '#wifi') wifiList();
-// Anna : en https via Tailscale depuis tes appareils (micro et caméra l'exigent), en local sur l'écran du serveur
-if (location.protocol === 'https:') document.getElementById('lien-anna').href = `https://${location.hostname}:8443/`;
+$('wifi-scan').onclick = wifiList;
+
+// ---------- Navigation ----------
+// Les terminaux et le bureau sont créés à la première ouverture puis gardés, pour ne pas perdre la session.
+const FRAMES = {terminal: ['/term/', 'Terminal'], claude: ['/term/?arg=claude', 'Claude Code'],
+  bureau: ['/bureau/vnc.html?autoconnect=1&reconnect=1&resize=remote&path=bureau/websockify', 'Bureau à distance']};
+const CHARGER = {services: loadServices, applications: loadServices, processus: loadProcessus, ia: loadIA, systeme: refreshSysteme, wifi: wifiList, commandes: loadFavoris};
+const RAFRAICHIR = {services: 5000, applications: 5000, processus: 3000, ia: 3000, systeme: 5000};
+let vue = 'accueil', minuteur;
+function show() {
+  vue = location.hash.slice(1) || 'accueil';
+  if (!$('view-' + vue)) vue = 'accueil';
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'view-' + vue));
+  document.querySelectorAll('[data-view]').forEach(a => a.dataset.view === vue ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  const sec = $('view-' + vue);
+  if (FRAMES[vue] && !sec.querySelector('iframe')) sec.insertAdjacentHTML('beforeend', `<iframe class="term" src="${FRAMES[vue][0]}" title="${FRAMES[vue][1]}" allow="clipboard-read; clipboard-write"></iframe>`);
+  clearInterval(minuteur);
+  if (CHARGER[vue]) { CHARGER[vue](); if (RAFRAICHIR[vue]) minuteur = setInterval(CHARGER[vue], RAFRAICHIR[vue]); }
+  if (vue === 'accueil' && last) { cartesAccueil(last); drawChart(); }
+  if (vue === 'ia' && last) gpusIA(last);
+}
+$('bureau-plein').onclick = () => $('view-bureau').querySelector('iframe')?.requestFullscreen();
+
+if (HTTPS) $('lien-anna').href = `https://${location.hostname}:8443/`;
 const hour = new Date().getHours();
-document.getElementById('hello').textContent = hour < 6 || hour >= 18 ? 'Bonsoir.' : 'Bonjour.';
+$('hello').textContent = hour < 6 || hour >= 18 ? 'Bonsoir.' : 'Bonjour.';
 window.addEventListener('hashchange', show);
-show(); refresh(); setInterval(refresh, 2000);
+show(); refresh(); refreshSysteme();
+setInterval(refresh, 2000); setInterval(() => vue !== 'systeme' && refreshSysteme(), 30000);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 </script>
 </body>
 </html>

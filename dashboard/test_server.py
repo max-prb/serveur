@@ -4,6 +4,7 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 PORT, FAKE_TTYD = 18080, 17681
+os.environ.setdefault("HL_CONF", tempfile.mkdtemp())  # jamais les vrais réglages pendant les tests
 
 
 def fake_ttyd():
@@ -37,14 +38,21 @@ case "$*" in
 esac
 """
 
+FAKE_ADMIN = r"""#!/bin/sh
+echo "$@" >> "$(dirname "$0")/admin-appels"
+case "$1" in docker-etat) echo "jellyfin 1"; echo "immich 0" ;; esac
+"""
+
 
 class T(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         fake_ttyd()
         cls.bin = tempfile.mkdtemp()
-        Path(cls.bin, "nmcli").write_text(FAKE_NMCLI); Path(cls.bin, "nmcli").chmod(0o755)
+        for nom, contenu in (("nmcli", FAKE_NMCLI), ("admin", FAKE_ADMIN)):
+            Path(cls.bin, nom).write_text(contenu); Path(cls.bin, nom).chmod(0o755)
         env = dict(os.environ, HL_PASS='m"p\\ass', HL_PORT=str(PORT), HL_TTYD_PORT=str(FAKE_TTYD),
+                   HL_ADMIN=str(Path(cls.bin, "admin")), HL_OLLAMA="http://127.0.0.1:1", HL_NTFY="http://127.0.0.1:1",
                    PATH=cls.bin + os.pathsep + os.environ["PATH"])
         cls.p = subprocess.Popen([sys.executable, str(HERE / "server.py")], env=env)
         time.sleep(0.8)
@@ -104,13 +112,80 @@ class T(unittest.TestCase):
         self.assertEqual(c.recv(4096), b"bonjour")
         c.close()
 
-    def post_wifi(self, data, cookie=True):
-        req = urllib.request.Request(f"http://127.0.0.1:{PORT}/api/wifi", data=json.dumps(data).encode(),
-                                     headers={"Cookie": self.cookie} if cookie else {})
+    def post(self, path, data, cookie=True, ctype="application/json"):
+        """Renvoie (code, JSON ou None)."""
+        h = {"Content-Type": ctype, **({"Cookie": self.cookie} if cookie else {})}
+        req = urllib.request.Request(f"http://127.0.0.1:{PORT}{path}", data=json.dumps(data).encode(), headers=h)
         try:
-            return urllib.request.urlopen(req).status
+            r = urllib.request.urlopen(req)
+            body = r.read()
+            return r.status, json.loads(body) if body else None
         except urllib.error.HTTPError as e:
-            return e.code
+            return e.code, None
+
+    def post_wifi(self, data, cookie=True):
+        return self.post("/api/wifi", data, cookie)[0]
+
+    def test_post_exige_json(self):
+        self.assertEqual(self.post("/api/commande", {"commande": "true"}, ctype="text/plain")[0], 415)
+
+    def test_commande(self):
+        code, r = self.post("/api/commande", {"commande": "echo salut; exit 3"})
+        self.assertEqual((code, r["sortie"], r["code"]), (200, "salut\n", 3))
+        self.assertEqual(self.post("/api/commande", {"commande": "echo x"}, cookie=False)[0], 401)
+
+    def test_favoris(self):
+        self.assertTrue(json.load(self.get("/api/favoris")))
+        self.assertEqual(self.post("/api/reglages", {"favoris": [{"nom": "", "commande": "x"}]})[0], 400)
+        code, r = self.post("/api/reglages", {"favoris": [{"nom": "Heure", "commande": "date"}], "prix_kwh": 0.27})
+        self.assertEqual((code, r["favoris"], r["prix_kwh"]), (200, [{"nom": "Heure", "commande": "date"}], 0.27))
+
+    def test_services(self):
+        etats = {s["id"]: s["etat"] for s in json.load(self.get("/api/services"))}
+        self.assertEqual((etats["jellyfin"], etats["immich"]), ("active", "inactive"))
+        self.assertNotIn("vaultwarden", etats)  # pas installé
+        self.assertEqual(self.post("/api/service", {"id": "sshd; rm -rf /", "action": "restart"})[0], 400)
+        self.assertEqual(self.post("/api/service", {"id": "jellyfin", "action": "rm"})[0], 400)
+        self.assertEqual(self.post("/api/service", {"id": "jellyfin", "action": "restart"})[0], 200)
+        self.assertIn("service restart jellyfin", Path(self.bin, "admin-appels").read_text())
+
+    def test_tuer(self):
+        self.assertEqual(self.post("/api/tuer", {"pid": 1})[0], 400)
+        self.assertEqual(self.post("/api/tuer", {"pid": "12; reboot"})[0], 400)
+        self.assertEqual(self.post("/api/tuer", {"pid": 4242})[0], 200)
+        self.assertIn("tuer 4242", Path(self.bin, "admin-appels").read_text())
+
+    def test_alimentation(self):
+        self.assertEqual(self.post("/api/alimentation", {"action": "rm"})[0], 400)
+        self.assertEqual(self.post("/api/alimentation", {"action": "reboot"})[0], 202)
+        time.sleep(1.5)
+        self.assertIn("alimentation reboot", Path(self.bin, "admin-appels").read_text())
+
+    def test_processus(self):
+        p = json.load(self.get("/api/processus"))
+        self.assertTrue(p and {"pid", "nom", "user", "cpu", "ram"} <= p[0].keys())
+
+    def test_ia_sans_ollama(self):
+        self.assertIn("erreur", json.load(self.get("/api/ia")))
+        self.assertEqual(self.post("/api/ia", {"action": "telecharger", "modele": "a b;c"})[0], 400)
+
+    def test_appli_telephone_publique(self):
+        r = urllib.request.urlopen(f"http://127.0.0.1:{PORT}/manifest.webmanifest")
+        self.assertEqual(json.load(r)["start_url"], "/")
+
+    def test_historique_et_alertes(self):
+        sys.path.insert(0, str(HERE)); os.environ.setdefault("HL_PASS", "x")
+        import server
+        now = time.time()
+        for i, cpu in enumerate([10, 30, 50]):
+            server.enregistrer({"cpu": {"usage": cpu, "temp": 40}, "watts": 200, "ram": {"used": 1, "total": 4},
+                                "gpus": [{"usage": 5, "temp": 50}]}, t=now - 300 + i * 60)
+        h = server.historique(3600, points=1)
+        self.assertEqual((h[-1]["cpu"], h[-1]["gpus"]), (30, [[5, 50]]))
+        self.assertEqual(server.kwh_jour(), 4.8)  # 200 W × 24 h
+        s = {"cpu": {"temp": 99}, "gpus": [{"name": "RTX 4070", "temp": 60}], "disk": {"used": 95, "total": 100}}
+        cles = [c for c, _ in server.alertes(s, [{"id": "anna", "nom": "Anna", "etat": "failed"}])]
+        self.assertEqual(cles, ["cpu", "disque", "svc-anna"])
 
     def test_wifi_liste(self):
         w = json.load(self.get("/api/wifi"))

@@ -67,7 +67,7 @@ h1{margin:0;font-size:30px;font-weight:800}
   </div>
   <div class="group">
     <h2>BIENTÔT</h2>
-    <span class="nav-item" aria-disabled="true">Nova<span class="tag">étape 2</span></span>
+    <a class="nav-item" id="lien-anna" href="http://localhost:8000/" target="_blank" rel="noopener">Anna<span class="tag">↗</span></a>
     <span class="nav-item" aria-disabled="true">Minecraft<span class="tag">étape 3</span></span>
     <span class="nav-item" aria-disabled="true">NAS<span class="tag">étape 4</span></span>
   </div>
@@ -167,6 +167,8 @@ function show() {
     sec.insertAdjacentHTML('beforeend', `<iframe class="term" src="${TERMS[view]}" title="${view === 'claude' ? 'Claude Code' : 'Terminal'}"></iframe>`);
   }
 }
+// Anna : en https via Tailscale depuis tes appareils (micro et caméra l'exigent), en local sur l'écran du serveur
+if (location.protocol === 'https:') document.getElementById('lien-anna').href = `https://${location.hostname}:8443/`;
 const hour = new Date().getHours();
 document.getElementById('hello').textContent = hour < 6 || hour >= 18 ? 'Bonsoir.' : 'Bonjour.';
 window.addEventListener('hashchange', show);

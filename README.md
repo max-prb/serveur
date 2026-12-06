@@ -29,3 +29,12 @@ sudo bash serveur/dashboard/install.sh
 - PC / téléphone (Tailscale installé et connecté au même compte) : http://homelab:8080
 
 Auto-vérification du code : `python3 dashboard/test_server.py`
+
+## Étape 2 : Anna (Nova)
+
+1. `sudo bash nova/1-ollama.sh` : SSD entier, Ollama, modèle Qwen3.8 27B iq4_xs.
+2. `sudo bash nova/2-anna.sh` : Anna (dépôt privé `nova-app`), voix Chatterbox + Piper, https par Tailscale.
+   - Tableau de bord : `https://homelab.<ton-tailnet>.ts.net` · Anna : même adresse, port `:8443`
+3. Mémoire d'Anna depuis le PC Windows (Anna fermée sur le PC, Tailscale installé dessus), dans PowerShell, dans le dossier d'Anna :
+   `scp -r historique.db config.json avatars animations voix lucide@homelab:~/anna/`
+   puis sur le serveur : `sudo bash nova/3-migrer.sh`

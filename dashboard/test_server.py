@@ -68,6 +68,12 @@ class T(unittest.TestCase):
         r = urllib.request.urlopen(f"http://127.0.0.1:{PORT}/login", data=b"password=faux")
         self.assertIn("erreur", r.url)
 
+    def test_auth_pour_anna(self):
+        self.assertEqual(self.get("/api/auth").status, 204)
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            self.get("/api/auth", cookie=False)
+        self.assertEqual(e.exception.code, 401)
+
     def test_stats(self):
         s = json.load(self.get("/api/stats"))
         self.assertGreater(s["ram"]["total"], 0)

@@ -117,6 +117,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith("/login"):
             return self.send(200, (HERE / "login.html").read_bytes())
+        if self.path == "/api/auth":  # demandé par Anna : le même mot de passe protège les deux
+            return self.send(204 if self.logged_in() else 401)
         if not self.logged_in():
             return self.send(303, headers=[("Location", "/login")])
         if self.path.startswith("/term/"):

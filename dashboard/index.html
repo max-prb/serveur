@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Serveur maison</title>
-<meta name="theme-color" content="#0B0B0F">
+<meta name="theme-color" content="#0f0f10">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
@@ -12,128 +12,129 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 :root{
-  --bg:#09090B;--nav:#0B0B0F;--card:#111117;--card-2:#15151C;--line:#1F1F28;--line-2:#2A2A35;
-  --text:#ECECF1;--muted:#A1A1AA;--dim:#71717A;
-  --violet:#8B5CF6;--violet-2:#A78BFA;--violet-bg:#1B1430;
-  --teal:#2DD4BF;--teal-2:#5EEAD4;--teal-bg:#0E2A27;
-  --amber:#FFB547;--amber-2:#FFC46B;--amber-bg:#2A1F0E;--amber-line:#5C4317;
-  --red:#F87171;--red-bg:#2A0E0E;--green:#4ADE80;--blue:#60A5FA;--pink:#F472B6;
+  --bg:#141415;--nav:#0f0f10;--card:#19191b;--raised:#232325;--line:#ededed14;--line-2:#ededed24;
+  --text:#ededed;--muted:#a1a1a6;--dim:#85858b;
+  --accent:#e8a446;--accent-ink:#1a1408;
+  --ok:#4cc38a;--warn:#e8a446;--bad:#e5484d;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
   color-scheme:dark;
 }
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(900px 420px at 75% -120px,#8B5CF61A,transparent 70%),radial-gradient(700px 380px at 0 100%,#2DD4BF0D,transparent 70%),var(--bg);background-attachment:fixed;color:var(--text);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
 button,input{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--violet-2);outline-offset:2px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 svg{flex:none}
 .app{display:flex;min-height:100vh}
 
 /* menu */
-nav{width:248px;flex:none;padding:22px 14px;border-right:1px solid #1A1A22;background:#0B0B0FE6;backdrop-filter:blur(12px);display:flex;flex-direction:column;gap:20px;position:sticky;top:0;height:100vh;overflow-y:auto}
-.brand{white-space:nowrap;display:flex;align-items:center;gap:10px;padding:0 8px;font-weight:800;font-size:16px;letter-spacing:-.01em}
-.logo{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#A78BFA,#7C3AED);box-shadow:0 4px 14px #8B5CF655,inset 0 1px 0 #FFFFFF40;display:grid;place-items:center}
-.groups{display:flex;flex-direction:column;gap:20px}
+nav{width:248px;flex:none;padding:20px 12px;border-right:1px solid var(--line);background:var(--nav);display:flex;flex-direction:column;gap:24px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{white-space:nowrap;display:flex;align-items:center;gap:10px;padding:0 8px;font-weight:600;font-size:16px;min-height:32px}
+.logo{width:28px;height:28px;border-radius:8px;background:var(--raised);border:1px solid var(--line);display:grid;place-items:center;color:var(--text)}
+.groups{display:flex;flex-direction:column;gap:24px}
 .group{display:flex;flex-direction:column;gap:2px}
-.group h2{margin:0;font-size:11px;letter-spacing:.12em;color:var(--dim);font-weight:700;padding:0 12px 6px}
-.nav-item{position:relative;display:flex;align-items:center;gap:12px;min-height:38px;padding:0 12px;border-radius:10px;color:var(--muted);font-size:14px;white-space:nowrap}
-.nav-item svg{width:18px;height:18px;stroke:currentColor}
-.nav-item:hover{background:var(--card-2);color:var(--text)}
-.nav-item[aria-current=page]{background:linear-gradient(90deg,#8B5CF626,#8B5CF60A);color:#fff;font-weight:600}
-.nav-item[aria-current=page]::before{content:"";position:absolute;left:-14px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--violet-2);box-shadow:0 0 12px var(--violet)}
-.nav-item{transition:background .15s,color .15s}
-.sortie{margin-left:auto;width:30px;height:30px;border-radius:8px;border:0;background:none;color:var(--dim);cursor:pointer;display:grid;place-items:center}.sortie:hover{background:var(--card-2);color:var(--text)}.sortie svg{width:16px;height:16px}
-.nav-item[aria-current=page] svg{stroke:var(--violet-2)}
-.nav-item[aria-disabled=true]{opacity:.4;cursor:default}
-.nav-item[aria-disabled=true]:hover{background:none;color:var(--muted)}
-.tag{margin-left:auto;font-size:11px;padding:1px 8px;border-radius:999px;background:#17171F;color:var(--dim);font-weight:500}
-.mini{margin-top:auto;padding:14px;display:flex;flex-direction:column;gap:9px;font-size:12px;color:var(--muted)}
-.mini .l{display:flex;justify-content:space-between}.mini b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.group h2{margin:0;font-size:12px;color:var(--dim);font-weight:400;padding:0 12px 8px}
+.nav-item{display:flex;align-items:center;gap:10px;min-height:34px;padding:0 12px;border-radius:8px;color:var(--muted);font-size:14px;white-space:nowrap;transition:background-color .15s var(--ease),color .15s var(--ease)}
+.nav-item svg{width:16px;height:16px;stroke:currentColor}
+.nav-item:hover{background:#ededed0a;color:var(--text)}
+.nav-item[aria-current=page]{background:var(--raised);color:var(--text);box-shadow:inset 0 1px 0 #ffffff14}
+.sortie{margin-left:auto;width:32px;height:32px;border-radius:8px;border:0;background:none;color:var(--dim);cursor:pointer;display:grid;place-items:center;transition:background-color .15s var(--ease),color .15s var(--ease)}.sortie:hover{background:var(--raised);color:var(--text)}.sortie svg{width:16px;height:16px}
+.nav-item[aria-disabled=true]{color:var(--dim);cursor:default}
+.nav-item[aria-disabled=true]:hover{background:none;color:var(--dim)}
+.tag{margin-left:auto;font:12px var(--mono);color:var(--dim)}
+.mini{margin-top:auto;padding:16px;display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--muted)}
+.mini .l{display:flex;justify-content:space-between}.mini b{color:var(--text);font:500 12px var(--mono)}
 
 /* structure */
-main{flex:1;min-width:0;padding:26px 32px 40px}
-.view{display:none;flex-direction:column;gap:18px;max-width:1320px}
+main{flex:1;min-width:0;padding:32px 32px 48px}
+.view{display:none;flex-direction:column;gap:16px;max-width:1440px}
 .view.on{display:flex}
-.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
-h1{margin:0;font-size:30px;font-weight:750;letter-spacing:-.025em}
-.date{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--violet-2);margin-bottom:6px;font-variant-numeric:tabular-nums}
-h2{margin:0;font-size:15px;font-weight:700}
-.sub{margin:4px 0 0;color:var(--muted);font-size:14px}
-.card{background:linear-gradient(180deg,#14141B,#101016);border:1px solid #1E1E28;box-shadow:inset 0 1px 0 #FFFFFF08,0 1px 2px #0006;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
-.card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+h1{margin:0;font-size:28px;font-weight:500;line-height:1.15}
+.date{font:12px var(--mono);color:var(--dim);margin-top:8px;font-variant-numeric:tabular-nums}
+h2{margin:0;font-size:14px;font-weight:500}
+.sub{margin:8px 0 0;color:var(--muted);font-size:14px;max-width:44rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
 .grid.wide{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
-.split{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:14px}
+.split{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:16px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.note{color:var(--muted);font-size:13px;margin:0;line-height:1.5}
+.note{color:var(--muted);font-size:13px;margin:0;line-height:1.55}
+.note b{color:var(--text);font-weight:500}
 .small{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
-code{font:12.5px ui-monospace,Menlo,Consolas,monospace;color:var(--violet-2)}
+code{font:12px var(--mono);color:var(--text);background:var(--raised);padding:1px 4px;border-radius:4px}
 
 /* éléments */
-.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:500;background:#18181F;border:1px solid #27272F;color:#D4D4D8;white-space:nowrap}
-.pill.ok{background:var(--teal-bg);border-color:#134E48;color:var(--teal-2)}
-.pill.warn{background:var(--amber-bg);border-color:var(--amber-line);color:var(--amber-2)}
-.pill.off{background:var(--red-bg);border-color:#5A1D25;color:var(--red)}
-.pill.violet{background:var(--violet-bg);border-color:#3B2A66;color:#C4B5FD}
-.btn{min-height:38px;padding:0 14px;border-radius:11px;border:1px solid var(--line-2);background:#17171F;color:var(--text);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px}
-.btn:hover{background:#1D1D26}
-.btn.primary{background:linear-gradient(180deg,#9B6FFA,#7C4DEB);border-color:#8B5CF6;color:#fff;box-shadow:0 4px 14px #8B5CF633,inset 0 1px 0 #FFFFFF30}
-.btn.primary:hover{filter:brightness(1.08)}
-.btn{transition:background .15s,filter .15s,transform .1s}.btn:active{transform:translateY(1px)}
-.btn.danger{background:#24100F;border-color:#5A1D25;color:#FCA5A5}
-.btn.sm{min-height:32px;padding:0 10px;font-size:13px;border-radius:9px}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:24px;padding:0 8px;border-radius:6px;font-size:12px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--dim)}
+.pill.ok::before{background:var(--ok)}
+.pill.warn{color:var(--accent)}.pill.warn::before{background:var(--warn)}
+.pill.off{color:#f08a8d}.pill.off::before{background:var(--bad)}
+.btn{min-height:36px;padding:0 16px;border-radius:8px;border:1px solid var(--line-2);background:var(--raised);color:var(--text);font-weight:500;font-size:14px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background-color .15s var(--ease),transform .12s var(--ease)}
+.btn:hover{background:#2c2c2f}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--text);border-color:var(--text);color:#141415;box-shadow:inset 0 1px 0 #ffffff40}
+.btn.primary:hover{background:#fff}
+.btn.danger{color:#f08a8d}
+.btn.danger:hover{background:#e5484d1f}
+.btn.sm{min-height:32px;padding:0 12px;font-size:13px}
 .btn:disabled{opacity:.5;cursor:default}
 .btn svg{width:16px;height:16px;stroke:currentColor}
-input[type=text],input[type=password],input[type=number]{min-height:38px;padding:0 12px;border-radius:11px;border:1px solid var(--line-2);background:#0E0E13;min-width:0}
-input:focus{outline:none;border-color:#5B3FB0}
-.tabs{display:flex;gap:2px;background:#0E0E13;border:1px solid var(--line);border-radius:10px;padding:3px}
-.tabs button{border:0;background:none;color:var(--muted);font-size:13px;font-weight:500;padding:5px 10px;border-radius:7px;cursor:pointer}
-.tabs button[aria-pressed=true]{background:var(--violet-bg);color:#fff}
-pre{margin:0;background:#060608;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#D4D4D8;white-space:pre-wrap;word-break:break-word;max-height:420px;overflow:auto}
-.dot{width:8px;height:8px;border-radius:50%;flex:none;background:#52525B;display:inline-block}
-.dot.active{background:var(--green);box-shadow:0 0 0 3px #4ADE8020}
-.dot.failed{background:var(--red);box-shadow:0 0 0 3px #F8717120}
-.dot.activating,.dot.deactivating{background:var(--amber)}
+input[type=text],input[type=password],input[type=number]{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line-2);background:var(--bg);min-width:0;transition:border-color .15s var(--ease)}
+input:focus{outline:none;border-color:#ededed55}
+input::placeholder{color:var(--dim)}
+.tabs{display:flex;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:2px}
+.tabs button{border:0;background:none;color:var(--muted);font-size:13px;min-height:28px;padding:0 10px;border-radius:6px;cursor:pointer;transition:background-color .15s var(--ease),color .15s var(--ease)}
+.tabs button:hover{color:var(--text)}
+.tabs button[aria-pressed=true]{background:var(--raised);color:var(--text);box-shadow:inset 0 1px 0 #ffffff14}
+pre{margin:0;background:var(--nav);border:1px solid var(--line);border-radius:8px;padding:12px 16px;font:12px/1.6 var(--mono);color:#d4d4d8;white-space:pre-wrap;word-break:break-word;max-height:420px;overflow:auto}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;background:#4a4a4f;display:inline-block}
+.dot.active{background:var(--ok)}
+.dot.failed{background:var(--bad)}
+.dot.activating,.dot.deactivating{background:var(--warn)}
 .list{display:flex;flex-direction:column}
-.item{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 0;border-top:1px solid #1A1A22}
-.item:first-child{border-top:0;padding-top:2px}
+.item{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:44px;padding:8px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+a.item:hover .grow{color:var(--text)}
 .item .grow{flex:1;min-width:0}
-.item .nom{font-weight:600}
+.item .nom{font-weight:500}
 .item pre{flex-basis:100%}
-table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
-th{text-align:left;color:var(--dim);font-weight:600;font-size:12px;padding:6px 8px 10px;border-bottom:1px solid var(--line)}
-td{padding:8px;border-bottom:1px solid #17171F}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th{text-align:left;color:var(--dim);font-weight:400;font-size:12px;padding:0 8px 8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid var(--line)}
 tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:#ededed05}
 .num{text-align:right}
 .table-wrap{overflow-x:auto}
-.term{flex:1;min-height:74vh;border:1px solid var(--line);border-radius:16px;background:#000;width:100%}
-.switch input{appearance:none;width:44px;height:26px;margin:0;border-radius:999px;background:var(--line-2);cursor:pointer;position:relative;transition:background .2s}
-.switch input:checked{background:var(--violet)}
-.switch input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
-.switch input:checked::after{left:21px}
+.term{flex:1;min-height:74vh;border:1px solid var(--line);border-radius:14px;background:#000;width:100%}
+.switch input{appearance:none;width:40px;height:24px;margin:0;border-radius:12px;background:var(--raised);border:1px solid var(--line-2);cursor:pointer;position:relative;transition:background-color .18s var(--ease)}
+.switch input:checked{background:var(--accent);border-color:var(--accent)}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--text);transition:transform .18s var(--ease)}
+.switch input:checked::after{transform:translateX(16px);background:var(--accent-ink)}
 
-/* indicateurs */
-.kpi .label{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px;gap:8px}
-.kpi .label>span:first-child{display:flex;align-items:center;gap:8px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.kpi .ico{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:none}
-.kpi .ico svg{width:15px;height:15px}
-.kpi{transition:border-color .2s,transform .2s}.kpi:hover{border-color:#2C2C3A;transform:translateY(-1px)}
-.kpi .big{font-size:30px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
-.kpi .big small{font-size:14px;font-weight:600;color:var(--muted);margin-left:2px}
-.kpi .spark{width:calc(100% + 36px);margin:0 -18px;height:44px;display:block}
-.bar{height:6px;border-radius:3px;background:#1C1C25;overflow:hidden}
-.bar div{background-image:linear-gradient(90deg,#FFFFFF00,#FFFFFF30)}
-.bar div{height:6px;border-radius:3px;transition:width .4s}
-.temp{white-space:nowrap;flex:none;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--teal-bg);color:var(--teal-2);font-variant-numeric:tabular-nums}
-.temp.warm{background:var(--amber-bg);color:var(--amber-2)}
-.temp.hot{background:var(--red-bg);color:var(--red)}
+/* indicateurs : une bande d'instruments, séparés par des filets */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.stat{padding:16px 20px;display:flex;flex-direction:column;gap:8px;min-width:0;box-shadow:1px 0 0 var(--line),0 1px 0 var(--line)}
+.stat .label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;color:var(--muted);font-size:13px}
+.stat .label>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.stat .big{font-size:28px;font-weight:500;font-variant-numeric:tabular-nums;line-height:1}
+.stat .big small{font-size:14px;color:var(--muted);margin-left:4px;font-weight:400}
+.grid .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:none}
+.bar{height:4px;border-radius:2px;background:var(--raised);overflow:hidden}
+.bar div{height:4px;border-radius:2px;background:var(--muted)}
+.temp{white-space:nowrap;flex:none;font:12px var(--mono);color:var(--dim)}
+.temp.warm{color:var(--accent)}
+.temp.hot{color:#f08a8d}
 .chart-wrap{display:flex;gap:8px}
-.axis{display:flex;flex-direction:column;justify-content:space-between;font-size:11px;color:var(--dim);text-align:right;min-width:40px;font-variant-numeric:tabular-nums}
-.xaxis{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);padding-left:48px}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
-.legend i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.axis{display:flex;flex-direction:column;justify-content:space-between;font:12px var(--mono);color:var(--dim);text-align:right;min-width:48px;font-variant-numeric:tabular-nums}
+.xaxis{display:flex;justify-content:space-between;font:12px var(--mono);color:var(--dim);padding-left:56px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:2px;border-radius:1px;margin-right:8px;vertical-align:middle}
 
 /* bureau des IA */
-.office{border-radius:14px;overflow:hidden;border:1px solid #23232B;background:#121218;box-shadow:0 10px 30px #0008,inset 0 0 0 1px #FFFFFF05}
+.office{border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#121218}
 .office svg{display:block;width:100%;height:auto}
 .px{shape-rendering:crispEdges}
 .type1{animation:type .35s steps(2) infinite}.type2{animation:type .35s steps(2) infinite .17s}
@@ -147,54 +148,59 @@ tr:last-child td{border-bottom:0}
 @keyframes talk{50%{opacity:.25}}
 @keyframes blink{to{opacity:.2}}
 @media (prefers-reduced-motion:reduce){.type1,.type2,.bob,.breathe,.zzz,.zzz2,.talk,.blink{animation:none}}
-.agents{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
-.agent{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:#0D0D12;border:1px solid #1A1A22;transition:border-color .2s}.agent:hover{border-color:#2C2C3A}
-.agent .sw{width:10px;height:28px;border-radius:3px;flex:none}
-.agent b{display:block;font-size:13.5px}
+.agents{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+.agent{display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+.agent .sw{width:4px;height:28px;border-radius:2px;flex:none}
+.agent b{display:block;font-size:13px;font-weight:500}
 .agent span{font-size:12px;color:var(--muted)}
-.agent span.travaille{color:var(--teal-2)}.agent span.absent{color:var(--dim)}.agent span.pause{color:#C4B5FD}
+.agent span.travaille{color:var(--ok)}.agent span.absent{color:var(--dim)}
 
 /* applications */
-.app-ico{width:44px;height:44px;border-radius:13px;box-shadow:inset 0 1px 0 #FFFFFF14;display:grid;place-items:center;flex:none}
-.app-ico svg{width:20px;height:20px}
-.net{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#0E0E13;text-align:left;cursor:pointer}
-.net:hover{background:var(--card-2)}
-.net .sig{margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
-.wifi-form{display:flex;gap:8px;flex-wrap:wrap;padding:6px 0 8px}
+.app-ico{width:40px;height:40px;border-radius:10px;background:var(--raised);border:1px solid var(--line);color:var(--muted);display:grid;place-items:center;flex:none}
+.app-ico svg{width:18px;height:18px}
+.net{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);text-align:left;cursor:pointer;transition:background-color .15s var(--ease)}
+.net:hover{background:var(--raised)}
+.net svg{stroke:var(--muted)}
+.net .sig{margin-left:auto;font:12px var(--mono);color:var(--muted)}
+.wifi-form{display:flex;gap:8px;flex-wrap:wrap;padding:8px 0}
 .wifi-form[hidden]{display:none}
 .wifi-form input{flex:1;min-width:200px}
-.alerte{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#1A140A;border:1px solid var(--amber-line);color:var(--amber-2);font-size:13.5px}
+.alerte{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:8px;background:#e8a44614;border:1px solid #e8a44633;color:var(--text);font-size:13px}
+.alerte svg{stroke:var(--accent)}
 .shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.shortcuts a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:#0E0E13;border:1px solid #1A1A22;font-size:13.5px;font-weight:600}
-.shortcuts a{transition:background .15s,border-color .15s}.shortcuts a:hover{background:var(--card-2);border-color:#2C2C3A}
-.shortcuts svg{width:18px;height:18px;stroke:var(--violet-2)}
+.shortcuts a{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 12px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:13px;transition:background-color .15s var(--ease)}
+.shortcuts a:hover{background:var(--raised)}
+.shortcuts svg{width:16px;height:16px;stroke:var(--muted)}
+.view.on{animation:entree .3s var(--ease)}
+@keyframes entree{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.view.on{animation:none}}
 
 @media (max-width:1000px){.split{grid-template-columns:1fr}}
 @media (max-width:860px){
-  .nav-item[aria-current=page]::before{display:none}
   .app{flex-direction:column}
-  nav{width:auto;height:auto;border-right:0;border-bottom:1px solid #1A1A22;gap:10px;padding:12px 12px 8px;padding-top:max(12px,env(safe-area-inset-top));z-index:5}
+  nav{width:auto;height:auto;border-right:0;border-bottom:1px solid var(--line);gap:8px;padding:12px 12px 8px;padding-top:max(12px,env(safe-area-inset-top));z-index:5}
   .groups{flex-direction:row;gap:2px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px}
   .groups::-webkit-scrollbar{display:none}
   .group{flex-direction:row}.group h2,.mini,.group .tag{display:none}
   .nav-item svg{display:none}
-  main{padding:18px 14px 40px}
+  main{padding:20px 16px 40px}
   h1{font-size:24px}
-  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .grid .card{padding:14px}
-  .grid .kpi .spark{width:calc(100% + 28px);margin:0 -14px}
-  .kpi .big{font-size:22px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat{padding:16px}
+  .stat .big{font-size:24px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .grid.wide{grid-template-columns:1fr}
+  .agents{grid-template-columns:1fr 1fr}
 }
 </style>
 </head>
 <body>
 <div class="app">
 <nav aria-label="Menu principal">
-  <div class="brand"><div class="logo"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></div>Serveur maison<form method="post" action="/logout" style="margin-left:auto"><button class="sortie" data-i="logout" title="Se déconnecter" aria-label="Se déconnecter"></button></form></div>
+  <div class="brand"><div class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></div>Serveur maison<form method="post" action="/logout" style="margin-left:auto"><button class="sortie" data-i="logout" title="Se déconnecter" aria-label="Se déconnecter"></button></form></div>
   <div class="groups">
   <div class="group">
-    <h2>SERVEUR</h2>
+    <h2>Serveur</h2>
     <a class="nav-item" href="#accueil" data-view="accueil" data-i="home">Accueil</a>
     <a class="nav-item" href="#ia" data-view="ia" data-i="ia">Bureau des IA</a>
     <a class="nav-item" href="#services" data-view="services" data-i="services">Services</a>
@@ -203,25 +209,25 @@ tr:last-child td{border-bottom:0}
     <a class="nav-item" href="#wifi" data-view="wifi" data-i="wifi">Wi-Fi</a>
   </div>
   <div class="group">
-    <h2>OUTILS</h2>
+    <h2>Outils</h2>
     <a class="nav-item" href="#terminal" data-view="terminal" data-i="term">Terminal</a>
     <a class="nav-item" href="#claude" data-view="claude" data-i="spark">Claude Code</a>
     <a class="nav-item" href="#commandes" data-view="commandes" data-i="bolt">Commandes</a>
     <a class="nav-item" href="#bureau" data-view="bureau" data-i="screen">Bureau à distance</a>
   </div>
   <div class="group">
-    <h2>APPLICATIONS</h2>
+    <h2>Applications</h2>
     <a class="nav-item" href="#applications" data-view="applications" data-i="grid">Applications</a>
     <a class="nav-item" id="lien-anna" href="http://localhost:8000/" target="_blank" rel="noopener" data-i="chat">Anna<span class="tag">↗</span></a>
   </div>
   <div class="group">
-    <h2>BIENTÔT</h2>
+    <h2>Bientôt</h2>
     <span class="nav-item" aria-disabled="true" data-i="cube">Minecraft<span class="tag">étape 3</span></span>
     <span class="nav-item" aria-disabled="true" data-i="disk">NAS<span class="tag">étape 4</span></span>
   </div>
   </div>
   <div class="card mini" aria-hidden="true">
-    <div class="l"><span>Processeur</span><b id="mini-cpu">–</b></div><div class="bar"><div id="mini-cpu-bar" style="background:var(--violet-2);width:0"></div></div>
+    <div class="l"><span>Processeur</span><b id="mini-cpu">–</b></div><div class="bar"><div id="mini-cpu-bar" style="width:0"></div></div>
     <div class="l"><span>Consommation</span><b id="mini-w">–</b></div>
   </div>
 
@@ -231,20 +237,20 @@ tr:last-child td{border-bottom:0}
   <!-- Accueil -->
   <section class="view" id="view-accueil">
     <div class="head">
-      <div><div class="date" id="date"></div><h1 id="hello">Bonjour.</h1><p class="sub" id="resume">Connexion au serveur…</p></div>
-      <div class="row"><span class="pill violet" id="pill-eco" hidden>Mode éco</span><a class="pill warn" id="pill-maj" href="#systeme" hidden>Redémarrage conseillé</a><span class="pill ok" id="status">● En ligne</span></div>
+      <div><h1>Accueil</h1><p class="sub" id="resume">Connexion au serveur…</p><div class="date" id="date"></div></div>
+      <div class="row"><span class="pill" id="pill-eco" hidden>Mode éco</span><a class="pill warn" id="pill-maj" href="#systeme" hidden>Redémarrage conseillé</a><span class="pill ok" id="status">En ligne</span></div>
     </div>
-    <div class="grid" id="cards"></div>
+    <div class="stats" id="cards"></div>
     <div class="split">
       <div class="card">
-        <div class="card-head"><h2>Le bureau des IA</h2><a class="pill ok" href="#ia">● En direct</a></div>
+        <div class="card-head"><h2>Le bureau des IA</h2><a class="pill ok" href="#ia">En direct</a></div>
         <div id="bureau-accueil"></div>
       </div>
       <div class="card">
         <div class="card-head"><h2>À surveiller</h2><span class="small" id="svc-resume"></span></div>
         <div id="alertes" class="list"></div>
         <div id="etat-rapide" class="list"></div>
-        <h2 style="margin-top:4px">Raccourcis</h2>
+        <h2 style="margin-top:12px">Raccourcis</h2>
         <div class="shortcuts">
           <a href="#terminal" data-i="term">Terminal</a><a href="#claude" data-i="spark">Claude Code</a>
           <a href="#bureau" data-i="screen">Bureau</a><a href="#" id="raccourci-anna" target="_blank" rel="noopener" data-i="chat">Anna</a>
@@ -259,7 +265,7 @@ tr:last-child td{border-bottom:0}
           <div class="tabs" id="tabs-periode" role="group" aria-label="Période"><button data-v="live" aria-pressed="true">2 min</button><button data-v="24h" aria-pressed="false">24 h</button><button data-v="7j" aria-pressed="false">7 j</button></div>
         </div>
       </div>
-      <div class="chart-wrap"><div class="axis" id="axis"></div><svg id="chart" viewBox="0 0 600 180" preserveAspectRatio="none" style="width:100%;height:180px;flex:1;min-width:0" role="img" aria-label="Courbes de l'historique"></svg></div>
+      <div class="chart-wrap"><div class="axis" id="axis"></div><svg id="chart" viewBox="0 0 600 180" preserveAspectRatio="none" style="width:100%;height:240px;flex:1;min-width:0" role="img" aria-label="Courbes de l'historique"></svg></div>
       <div class="xaxis"><span id="x-debut"></span><span>maintenant</span></div>
       <div class="legend" id="legend"></div>
     </div>
@@ -267,7 +273,7 @@ tr:last-child td{border-bottom:0}
 
   <!-- Bureau des IA -->
   <section class="view" id="view-ia">
-    <div class="head"><div><h1>Bureau des IA</h1><p class="sub">Chaque IA du serveur est un personnage : elle tape quand elle travaille, dort quand elle est en veille.</p></div></div>
+    <div class="head"><div><h1>Bureau des IA</h1><p class="sub">Chaque IA du serveur est un personnage : elle tape quand elle travaille, dort quand elle est en veille</p></div></div>
     <div class="card"><div id="bureau-ia"></div></div>
     <p class="note" id="ia-erreur" role="alert"></p>
     <div class="grid" id="ia-gpus"></div>
@@ -277,7 +283,7 @@ tr:last-child td{border-bottom:0}
         <h2>Télécharger un modèle</h2>
         <p class="note">Nom sur ollama.com/library, par ex. <code>qwen3:8b</code></p>
         <form class="row" id="ia-form"><input type="text" id="ia-modele" aria-label="Nom du modèle" placeholder="qwen3:8b" style="flex:1;min-width:180px" spellcheck="false" autocomplete="off"><button class="btn primary">Télécharger</button></form>
-        <div id="ia-dl" hidden><div class="row" style="justify-content:space-between"><span class="small" id="ia-dl-txt"></span><span class="small" id="ia-dl-pct"></span></div><div class="bar"><div id="ia-dl-bar" style="background:var(--violet);width:0"></div></div></div>
+        <div id="ia-dl" hidden><div class="row" style="justify-content:space-between"><span class="small" id="ia-dl-txt"></span><span class="small" id="ia-dl-pct"></span></div><div class="bar"><div id="ia-dl-bar" style="background:var(--accent);width:0"></div></div></div>
       </div>
     </div>
     <div class="card"><h2>Modèles installés</h2><div class="table-wrap"><table><thead><tr><th>Modèle</th><th class="num">Taille</th><th></th></tr></thead><tbody id="ia-installes"></tbody></table></div></div>
@@ -285,19 +291,19 @@ tr:last-child td{border-bottom:0}
 
   <!-- Services -->
   <section class="view" id="view-services">
-    <div class="head"><div><h1>Services</h1><p class="sub">Tout ce qui tourne sur le serveur.</p></div></div>
+    <div class="head"><div><h1>Services</h1><p class="sub">Tout ce qui tourne sur le serveur</p></div></div>
     <div class="card"><div class="list" id="svc-list">Chargement…</div></div>
   </section>
 
   <!-- Processus -->
   <section class="view" id="view-processus">
-    <div class="head"><div><h1>Processus</h1><p class="sub">Les programmes les plus gourmands, en direct.</p></div></div>
+    <div class="head"><div><h1>Processus</h1><p class="sub">Les programmes les plus gourmands, en direct</p></div></div>
     <div class="card table-wrap"><table><thead><tr><th>Programme</th><th>Compte</th><th class="num">Processeur</th><th class="num">Mémoire</th><th class="num">Carte graph.</th><th></th></tr></thead><tbody id="proc-list"></tbody></table></div>
   </section>
 
   <!-- Système -->
   <section class="view" id="view-systeme">
-    <div class="head"><div><h1>Système</h1><p class="sub">Alimentation, énergie, mises à jour et alertes.</p></div></div>
+    <div class="head"><div><h1>Système</h1><p class="sub">Alimentation, énergie, mises à jour et alertes</p></div></div>
     <div class="grid wide">
       <div class="card">
         <h2>Alimentation</h2>
@@ -359,7 +365,7 @@ tr:last-child td{border-bottom:0}
 
   <!-- Bureau à distance -->
   <section class="view" id="view-bureau">
-    <div class="head"><div><h1>Bureau à distance</h1><p class="sub">Le bureau du serveur avec Firefox, même sans écran branché.</p></div><button class="btn" id="bureau-plein">Plein écran</button></div>
+    <div class="head"><div><h1>Bureau à distance</h1><p class="sub">Le bureau du serveur avec Firefox, même sans écran branché</p></div><button class="btn" id="bureau-plein">Plein écran</button></div>
   </section>
 
   <!-- Applications -->
@@ -379,7 +385,8 @@ const pct = v => v == null ? '–' : Math.round(v) + ' %';
 const chf = v => v.toLocaleString('fr-CH', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' CHF';
 const HTTPS = location.protocol === 'https:';
 const url = (https, local) => HTTPS ? `https://${location.hostname}:${https}/` : `http://localhost:${local}/`;
-const COLORS = ['#A78BFA', '#2DD4BF', '#FFB547', '#F472B6', '#4ADE80', '#60A5FA'];
+// la 1re série (le processeur, ou la conso) porte l'accent ; les autres restent sourdes, juste distinctes
+const COLORS = ['#e8a446', '#7fa6c4', '#8fb59a', '#a1a1a6', '#c49a8f', '#9a93b8'];
 
 // Icônes (traits 24×24), mêmes que la maquette du bureau des agents
 const ICONS = {
@@ -411,7 +418,7 @@ const ICONS = {
   gauge: '<path d="M4 18a9 9 0 1 1 16 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14" r="1.5"/>',
   music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
 };
-const icon = (n, color = 'currentColor') => `<svg viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
+const icon = (n, color = 'currentColor') => `<svg viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
 document.querySelectorAll('[data-i]').forEach(el => el.insertAdjacentHTML('afterbegin', icon(el.dataset.i)));
 
 async function api(path, body) {
@@ -430,30 +437,22 @@ function tempBadge(t) {
   if (t == null) return '';
   return `<span class="temp ${t >= 85 ? 'hot' : t >= 70 ? 'warm' : ''}">${Math.round(t)} °C</span>`;
 }
-function sparkline(vals, color, max = 100) {
-  const v = vals.filter(x => x != null);
-  if (v.length < 2) return `<svg class="spark" viewBox="0 0 200 38" aria-hidden="true"><line x1="0" x2="200" y1="36" y2="36" stroke="${color}" stroke-opacity=".25"/></svg>`;
-  const pts = v.map((x, i) => `${(i * 200 / (v.length - 1)).toFixed(1)},${(36 - Math.min(x / max, 1) * 30).toFixed(1)}`).join(' L');
-  const id = 'g' + color.slice(1);
-  return `<svg class="spark" viewBox="0 0 200 38" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".35"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs><path d="M${pts} L200,38 L0,38Z" fill="url(#${id})"/><path d="M${pts}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
-}
-function kpi(title, big, unit, temp, foot, graph, ic, col = '#A78BFA') {
-  return `<div class="card kpi"><div class="label"><span>${ic ? `<span class="ico" style="background:${col}1F">${icon(ic, col)}</span>` : ''}${title}</span></div>
-    <div class="label"><div class="big">${big}${unit ? `<small>${unit}</small>` : ''}</div>${tempBadge(temp)}</div>${graph}<div class="small">${foot}</div></div>`;
+function kpi(title, big, unit, temp, foot, extra = '') {
+  return `<div class="stat"><div class="label"><span>${title}</span>${tempBadge(temp)}</div>
+    <div class="big">${big}${unit ? `<small>${unit}</small>` : ''}</div>${extra}<div class="small">${foot}</div></div>`;
 }
 const barre = (v, color) => `<div class="bar"><div style="width:${Math.min(v || 0, 100)}%;background:${color}"></div></div>`;
 
 function cartesAccueil(s) {
   const c = [kpi('Processeur', Math.round(s.cpu.usage), '%', s.cpu.temp,
-    `i9-12900KF · ${s.cpu.threads} cœurs` + (s.cpu.power != null ? ` · ${Math.round(s.cpu.power)} W` : ''), sparkline(live.map(p => p.cpu), COLORS[0]), 'cpu', COLORS[0])];
-  s.gpus.forEach((g, i) => c.push(kpi(gpuName(g), Math.round(g.usage ?? 0), '%', g.temp,
-    `${mib(g.mem_used)} / ${mib(g.mem_total)}` + (g.power != null ? ` · ${Math.round(g.power)} W` : ''), sparkline(live.map(p => p.gpus[i]?.[0]), COLORS[(i + 1) % 6]), 'gpu', COLORS[(i + 1) % 6])));
-  if (!s.gpus.length) c.push(kpi('Cartes graphiques', '–', '', null, 'Pilote NVIDIA non détecté', barre(0)));
-  c.push(kpi('Mémoire vive', Math.round(100 * s.ram.used / s.ram.total), '%', null, `${gib(s.ram.used)} / ${gib(s.ram.total)}`, sparkline(live.map(p => p.ram), '#4ADE80'), 'ram', '#4ADE80'));
-  c.push(kpi('SSD', Math.round(100 * s.disk.used / s.disk.total), '%', s.disk.temp, `${gib(s.disk.used)} / ${gib(s.disk.total)}`, barre(100 * s.disk.used / s.disk.total, '#60A5FA'), 'disk', '#60A5FA'));
+    `${s.cpu.threads} cœurs` + (s.cpu.power != null ? ` · ${Math.round(s.cpu.power)} W` : ''))];
+  s.gpus.forEach(g => c.push(kpi(gpuName(g), Math.round(g.usage ?? 0), '%', g.temp,
+    `${mib(g.mem_used)} / ${mib(g.mem_total)}` + (g.power != null ? ` · ${Math.round(g.power)} W` : ''))));
+  if (!s.gpus.length) c.push(kpi('Cartes graphiques', '–', '', null, 'pilote NVIDIA non détecté'));
+  c.push(kpi('Mémoire vive', Math.round(100 * s.ram.used / s.ram.total), '%', null, `${gib(s.ram.used)} / ${gib(s.ram.total)}`));
+  c.push(kpi('SSD', Math.round(100 * s.disk.used / s.disk.total), '%', s.disk.temp, `${gib(s.disk.used)} / ${gib(s.disk.total)}`));
   const prix = sys?.prix_kwh ?? 0.3, kwh = sys?.kwh_jour ?? s.watts * 24 / 1000;
-  const wmax = Math.max(100, ...live.map(p => p.w || 0)) * 1.15;
-  c.push(kpi('Consommation', Math.round(s.watts), 'W', null, `≈ ${chf(kwh * prix)} / jour · ${chf(kwh * prix * 30)} / mois`, sparkline(live.map(p => p.w), '#FFB547', wmax), 'bolt', '#FFB547'));
+  c.push(kpi('Consommation', Math.round(s.watts), 'W', null, `≈ ${chf(kwh * prix)} / jour`));
   $('cards').innerHTML = c.join('');
 }
 
@@ -477,12 +476,12 @@ function drawChart() {
   const unit = mesure === 'temp' ? ' °C' : mesure === 'watts' ? ' W' : ' %';
   const max = mesure === 'watts' ? Math.max(100, Math.ceil(Math.max(0, ...s[0].v.filter(v => v != null)) * 1.2 / 50) * 50) : 100;
   const W = 600, H = 180, n = Math.max(points.length - 1, 1);
-  const grid = [0.25, 0.5, 0.75].map(f => `<line x1="0" x2="${W}" y1="${H * f}" y2="${H * f}" stroke="#24242E" stroke-dasharray="3 5" vector-effect="non-scaling-stroke"/>`).join('');
-  const fonds = s.map((_, i) => `<linearGradient id="aire${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${COLORS[i % 6]}" stop-opacity="${i ? .10 : .22}"/><stop offset="1" stop-color="${COLORS[i % 6]}" stop-opacity="0"/></linearGradient>`).join('');
+  const grid = [0.25, 0.5, 0.75].map(f => `<line x1="0" x2="${W}" y1="${H * f}" y2="${H * f}" stroke="#ededed12" vector-effect="non-scaling-stroke"/>`).join('');
+  const fonds = s.map((_, i) => `<linearGradient id="aire${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${COLORS[i % 6]}" stop-opacity="${i ? 0 : .14}"/><stop offset="1" stop-color="${COLORS[i % 6]}" stop-opacity="0"/></linearGradient>`).join('');
   const lines = s.map((se, i) => {
     const segs = [[]];   // une valeur manquante coupe la courbe au lieu de la faire tomber à zéro
     se.v.forEach((v, j) => v == null ? segs.push([]) : segs[segs.length - 1].push(`${j * W / n},${H - 3 - (v / max) * (H - 6)}`));
-    return segs.filter(g => g.length > 1).map(g => `<polygon points="${g[0].split(',')[0]},${H} ${g.join(' ')} ${g[g.length - 1].split(',')[0]},${H}" fill="url(#aire${i})"/><polyline points="${g.join(' ')}" fill="none" stroke="${COLORS[i % 6]}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`).join('');
+    return segs.filter(g => g.length > 1).map(g => `<polygon points="${g[0].split(',')[0]},${H} ${g.join(' ')} ${g[g.length - 1].split(',')[0]},${H}" fill="url(#aire${i})"/><polyline points="${g.join(' ')}" fill="none" stroke="${COLORS[i % 6]}" stroke-width="${i ? 1.5 : 2}" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`).join('');
   }).join('');
   $('chart').innerHTML = `<defs>${fonds}</defs>` + grid + lines;
   $('axis').innerHTML = [max, max * .75, max / 2, max / 4, 0].map(v => `<span>${Math.round(v)}${unit}</span>`).join('');
@@ -503,13 +502,13 @@ async function refresh() {
     const s = last = await api('/api/stats');
     live.push({cpu: s.cpu.usage, cpu_t: s.cpu.temp, w: s.watts, ram: 100 * s.ram.used / s.ram.total, gpus: s.gpus.map(g => [g.usage, g.temp])});
     if (live.length > 60) live.shift();
-    $('status').textContent = '● En ligne'; $('status').className = 'pill ok';
+    $('status').textContent = 'En ligne'; $('status').className = 'pill ok';
     $('mini-cpu').textContent = pct(s.cpu.usage); $('mini-cpu-bar').style.width = (s.cpu.usage || 0) + '%';
     $('mini-w').textContent = Math.round(s.watts) + ' W';
     if (vue === 'accueil') { cartesAccueil(s); if (periode === 'live') drawChart(); }
     if (vue === 'ia') gpusIA(s);
   } catch {
-    $('status').textContent = '● Hors ligne'; $('status').className = 'pill off';
+    $('status').textContent = 'Hors ligne'; $('status').className = 'pill off';
   }
 }
 
@@ -573,8 +572,8 @@ async function loadBureau() {
   const travaillent = b.agents.filter(a => a.etat === 'travaille').length, s = b.services;
   $('resume').textContent = (s.pannes.length ? `${s.pannes.length} service en panne` : 'Tout tourne') + ` · ${s.actifs} services en marche · ` + (travaillent ? `${travaillent} IA au travail` : 'les IA se reposent');
   $('svc-resume').innerHTML = `<a href="#services">${s.actifs}/${s.total} services</a>`;
-  $('alertes').innerHTML = b.alertes.length ? b.alertes.map(m => `<div class="alerte">${icon('bolt', 'currentColor').replace('<svg', '<svg width="16" height="16"')}<span>${esc(m)}</span></div>`).join('')
-    : '<div class="item"><span class="dot active"></span><span class="grow">Rien à signaler</span><span class="small">températures, disque et services OK</span></div>';
+  $('alertes').innerHTML = b.alertes.length ? b.alertes.map(m => `<div class="alerte">${icon('bolt').replace('<svg', '<svg width="16" height="16"')}<span>${esc(m)}</span></div>`).join('')
+    : '<div class="item"><span class="dot active"></span><span class="grow">Rien à signaler</span><span class="small">températures, disque, services</span></div>';
 }
 
 async function refreshSysteme() {
@@ -652,10 +651,10 @@ async function loadServices() {
 }
 function drawApps() {
   const par = Object.fromEntries(services.map(s => [s.id, s]));
-  $('apps').innerHTML = Object.entries(APPS).map(([id, [ic, desc, col]]) => {
+  $('apps').innerHTML = Object.entries(APPS).map(([id, [ic, desc]]) => {
     const s = par[id];
     return `<div class="card" data-id="${id}">
-      <div class="row" style="gap:12px;flex-wrap:nowrap"><span class="app-ico" style="background:${col}1F">${icon(ic, col)}</span>
+      <div class="row" style="gap:12px;flex-wrap:nowrap"><span class="app-ico">${icon(ic)}</span>
         <div class="grow" style="min-width:0"><h2>${NOMS[id]}</h2><span class="small"><span class="dot ${s?.etat || ''}" style="margin-right:6px"></span>${s ? ETATS[s.etat] || s.etat : 'pas installé'}</span></div></div>
       <p class="note">${desc}</p>
       <div class="row" style="margin-top:auto">${s ? (s.etat === 'active' && s.https ? `<a class="btn primary" href="${url(s.https, s.local)}" target="_blank" rel="noopener">Ouvrir ↗</a>` : '') + boutons(s)
@@ -683,7 +682,7 @@ document.querySelectorAll('[data-alim]').forEach(b => b.onclick = async () => {
   const txt = {reboot: 'Redémarrer le serveur ? Il revient dans 1 à 2 minutes.', suspend: 'Mettre le serveur en veille ? Il sera injoignable jusqu\'à ce qu\'on appuie sur son bouton.', poweroff: 'Éteindre le serveur ? Il faudra appuyer sur son bouton pour le rallumer.'}[b.dataset.alim];
   if (!confirm(txt)) return;
   await api('/api/alimentation', {action: b.dataset.alim});
-  $('status').textContent = '● ' + b.textContent + '…'; $('status').className = 'pill warn';
+  $('status').textContent = b.textContent + '…'; $('status').className = 'pill warn';
 });
 $('eco').onchange = async e => {
   $('eco-msg').textContent = 'Application…';
@@ -707,7 +706,7 @@ $('prix-form').onsubmit = async e => { e.preventDefault(); await api('/api/regla
 let favoris = [];
 async function loadFavoris() {
   favoris = await api('/api/favoris');
-  $('fav-list').innerHTML = favoris.map((f, i) => `<span class="row" style="gap:0"><button class="btn" data-n="${i}" title="${esc(f.commande)}" style="border-radius:11px 0 0 11px">${esc(f.nom)}</button><button class="btn" data-suppr="${i}" aria-label="Retirer ${esc(f.nom)}" style="border-radius:0 11px 11px 0;border-left:0;padding:0 10px;color:var(--dim)">×</button></span>`).join('') || '<span class="note">Aucun favori.</span>';
+  $('fav-list').innerHTML = favoris.map((f, i) => `<span class="row" style="gap:0"><button class="btn" data-n="${i}" title="${esc(f.commande)}" style="border-radius:8px 0 0 8px">${esc(f.nom)}</button><button class="btn" data-suppr="${i}" aria-label="Retirer ${esc(f.nom)}" style="border-radius:0 8px 8px 0;border-left:0;padding:0 10px;color:var(--dim)">×</button></span>`).join('') || '<span class="note">Aucun favori.</span>';
   $('fav-list').querySelectorAll('[data-n]').forEach(b => b.onclick = () => lancer(favoris[b.dataset.n].commande, favoris[b.dataset.n].nom));
   $('fav-list').querySelectorAll('[data-suppr]').forEach(b => b.onclick = async () => {
     if (!confirm(`Retirer « ${favoris[b.dataset.suppr].nom} » ?`)) return;
@@ -734,7 +733,7 @@ $('cmd-save').onclick = async () => {
 // ---------- IA ----------
 function gpusIA(s) {
   $('ia-gpus').innerHTML = s.gpus.map((g, i) => kpi(gpuName(g) + ' · mémoire', mib(g.mem_used), '', g.temp,
-    `sur ${mib(g.mem_total)} · calcul ${pct(g.usage)}`, barre(100 * g.mem_used / g.mem_total, COLORS[(i + 1) % 6]), 'gpu', COLORS[(i + 1) % 6])).join('');
+    `sur ${mib(g.mem_total)} · calcul ${pct(g.usage)}`, barre(100 * g.mem_used / g.mem_total, i ? 'var(--muted)' : 'var(--accent)'))).join('');
 }
 async function loadIA() {
   loadBureau();
@@ -769,7 +768,7 @@ async function wifiList() {
     const w = await api('/api/wifi');
     $('wifi-msg').textContent = w.erreur || w.message;
     list.innerHTML = w.reseaux.length ? w.reseaux.map((r, i) => `<div>
-      <button class="net" type="button" aria-expanded="false">${icon('wifi', r.securise ? '#A1A1AA' : '#FFB547').replace('<svg', '<svg width="18" height="18"')}<span>${esc(r.ssid)}${r.securise ? '' : ' <span class="small">· ouvert</span>'}</span>${r.actif ? ' <span class="pill ok">connecté</span>' : ''}<span class="sig">${r.signal} %</span></button>
+      <button class="net" type="button" aria-expanded="false">${icon('wifi').replace('<svg', '<svg width="18" height="18"')}<span>${esc(r.ssid)}${r.securise ? '' : ' <span class="small">· ouvert</span>'}</span>${r.actif ? ' <span class="pill ok">connecté</span>' : ''}<span class="sig">${r.signal} %</span></button>
       <form class="wifi-form" hidden><input type="password" placeholder="${r.securise ? 'Mot de passe (vide si déjà enregistré)' : 'Réseau ouvert'}" aria-label="Mot de passe de ${esc(r.ssid)}" autocomplete="off" ${r.securise ? '' : 'disabled'}><button class="btn primary">Se connecter</button></form></div>`).join('')
       : 'Aucun réseau trouvé.';
     list.querySelectorAll('.net').forEach(b => b.onclick = () => {
@@ -813,9 +812,8 @@ $('bureau-plein').onclick = () => $('view-bureau').querySelector('iframe')?.requ
 const lienAnna = HTTPS ? `https://${location.hostname}:8443/` : 'http://localhost:8000/';
 $('lien-anna').href = $('raccourci-anna').href = lienAnna;
 function horloge() {
-  const d = new Date(), h = d.getHours();
+  const d = new Date();
   $('date').textContent = d.toLocaleDateString('fr-CH', {weekday: 'long', day: 'numeric', month: 'long'}) + ' · ' + d.toLocaleTimeString('fr-CH', {hour: '2-digit', minute: '2-digit'});
-  $('hello').textContent = h < 6 || h >= 18 ? 'Bonsoir.' : 'Bonjour.';
 }
 horloge(); setInterval(horloge, 20000);
 window.addEventListener('hashchange', show);

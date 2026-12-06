@@ -32,7 +32,7 @@ en_user "cd '$ANNA' && '$UV' venv --python 3.12 --allow-existing venv && '$UV' p
 en_user "'$ANNA/venv/bin/playwright' install chromium"
 
 echo "==> Chatterbox, la voix (environ 5 Go)"
-en_user "cd '$ANNA' && '$UV' venv --python 3.12 --allow-existing venv-chatterbox && '$UV' pip install --python venv-chatterbox/bin/python chatterbox-tts"
+en_user "cd '$ANNA' && '$UV' venv --python 3.12 --allow-existing venv-chatterbox && '$UV' pip install --python venv-chatterbox/bin/python chatterbox-tts 'setuptools<81'"  # setuptools : pkg_resources, dont le filigrane perth a besoin
 # Chatterbox (torch 2.6) ne connaît pas encore la RTX 5050 : il tourne sur la RTX 4070
 GPU_VOIX=$(nvidia-smi --query-gpu=name,uuid --format=csv,noheader | grep -i 4070 | head -1 | cut -d, -f2 | xargs || true)
 

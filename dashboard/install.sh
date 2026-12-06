@@ -11,7 +11,8 @@ DEST=/opt/homelab/dashboard
 
 echo "==> Logiciels"
 apt-get update
-DEBIAN_FRONTEND=noninteractive apt-get -y install python3 ttyd ufw curl
+DEBIAN_FRONTEND=noninteractive apt-get -y install python3 ufw curl
+bash "$SRC/ttyd.sh"
 
 echo "==> Mot de passe du tableau de bord"
 while true; do
@@ -53,7 +54,7 @@ Description=Terminal web (local uniquement, relayé par le tableau de bord)
 User=$USER_NAME
 WorkingDirectory=$HOME_DIR
 Environment=HOME=$HOME_DIR TERM=xterm-256color
-ExecStart=/usr/bin/ttyd -i lo -p 7681 -b /term -a -W -t fontSize=15 bash $DEST/launch.sh
+ExecStart=/usr/local/bin/ttyd -i lo -p 7681 -b /term -a -W -t fontSize=15 bash $DEST/launch.sh
 Restart=always
 
 [Install]

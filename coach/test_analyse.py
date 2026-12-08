@@ -16,7 +16,8 @@ CALLOUTS = [{"regionName": "Main", "superRegionName": "A", "location": {"x": 0, 
 def joueur(puuid, equipe):
     return {"puuid": puuid, "team": equipe, "character": "Jett", "currenttier_patched": "Gold 2", "damage_made": 3000,
             "stats": {"score": 4800, "kills": 2, "deaths": 2, "assists": 1, "headshots": 5, "bodyshots": 15, "legshots": 0},
-            "economy": {"spent": {"overall": 40000, "average": 3333}, "loadout_value": {"overall": 0, "average": 0}}}
+            "economy": {"spent": {"overall": 40000, "average": 3333}, "loadout_value": {"overall": 0, "average": 0}},
+            "ability_casts": {"c_cast": 3, "q_cast": 4, "e_cast": 5, "x_cast": 0}}
 
 
 def kill(t, tueur, tueur_eq, victime, victime_eq, loc, vivants=()):

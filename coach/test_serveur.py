@@ -71,6 +71,14 @@ def test_reglages(monkeypatch, tmp_path):
     assert (tmp_path / "cle-henrikdev").stat().st_mode & 0o777 == 0o600
     assert serveur.riot() == ("eu", "Pseudo", "EUW")
     assert client.post("/api/reglages", json={"riot_id": "Pseudo#EUW", "region": "eu"}).json()["cle"] is True  # vide : clé gardée
+    assert client.get("/api/reglages").json()["notif_semaine"] is True  # notifications activées par défaut
+    client.post("/api/reglages", json={"riot_id": "Pseudo#EUW", "region": "eu", "notif_partie": False})
+    assert serveur.reglages()["notif_partie"] is False and serveur.reglages()["notif_session"] is True
+    notifs = []
+    monkeypatch.setattr(serveur, "notifier", lambda *a, **k: notifs.append(a))
+    monkeypatch.setattr(serveur, "analyser_match", lambda m: {"analyse": {"match": "x"}})
+    serveur.analyser_et_notifier({})
+    assert notifs == []  # coupée dans les réglages
 
 
 def test_acces(monkeypatch, tmp_path):
@@ -132,6 +140,14 @@ def test_historique_et_stats(monkeypatch, tmp_path):
     assert s["total"]["parties"] == 1 and s["choix"]["modes"] == ["competitive", "deathmatch", "swiftplay", "unrated"]
     assert s["rang"]["current"]["tier"]["name"] == "Platinum 1"
     assert client.get("/api/historique", params={"periode": "tout"}).json()[0]["id"] == "id-1"
+    assert s["agents"]["roles"][0]["role"] == "Duelliste"
+    b = client.get("/api/texte/bilan", params={"periode": "tout"}).json()["texte"]
+    assert "Par carte" in b and "Ascent : 5 parties" in b and "Reyna" in b
+    assert "Ascent : 5 parties" in client.get("/api/texte/bilan", params={"periode": "tout", "carte": "ascent"}).json()["texte"]
+    assert client.get("/api/texte/bilan", params={"periode": "n'importe"}).status_code == 400
+    lundi = serveur.datetime.datetime(2026, 12, 7, 9).timestamp()  # semaine passée : 1er au 6 décembre
+    t = serveur.texte_semaine(lundi)
+    assert t.startswith("4 parties : 1 V / 2 D") and "écart avec la semaine d'avant" not in t  # semaine d'avant vide
 
 
 def test_progres_analyse_et_cartes(monkeypatch, tmp_path):

@@ -52,7 +52,10 @@ app = FastAPI(title="Coach Valorant")
 def reglages():
     f = DONNEES / "reglages.json"
     r = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
-    return {"riot_id": r.get("riot_id", ""), "region": r.get("region", "eu")}
+    return {"riot_id": r.get("riot_id", ""), "region": r.get("region", "eu")} | {n: r.get(n, True) for n in NOTIFS}
+
+
+NOTIFS = ("notif_partie", "notif_session", "notif_semaine")  # notifications coupables dans les réglages
 
 
 def cle_henrik():
@@ -420,7 +423,7 @@ def analyser_et_notifier(match, prevenir=True):
     with VERROU:
         r = analyser_match(match)
     a = r["analyse"]
-    if not prevenir:
+    if not prevenir or not reglages()["notif_partie"]:
         return r
     carte = dossier_partie(a["match"]) / "carte.png"
     titre = f"{'Victoire' if a['victoire'] else 'Défaite'} {a['score'][0]}-{a['score'][1]} sur {a['carte']} ({a['agent']})"
@@ -445,6 +448,7 @@ def surveiller():
                     if not premiere_fois:
                         analyser_et_notifier(m)
             prevenir_fin_de_session()
+            bilan_du_lundi()
         except Exception as e:
             logging.warning("Coach Valorant : %s", e)
         time.sleep(300)
@@ -461,7 +465,37 @@ def prevenir_fin_de_session():
     vu.write_text(s[-1][-1]["id"])
     if deja is not None and deja != s[-1][-1]["id"] and len(s[-1]) >= 2:  # la 1re fois : pas de bilan sur une vieille session
         b = progres.bilan_session(s[-1], list((h.get("rr") or {}).values()))
-        notifier(b["texte"], titre="Bilan de ta session", lien=lien("progres"))
+        if reglages()["notif_session"]:
+            notifier(b["texte"], titre="Bilan de ta session", lien=lien("progres"))
+
+
+def texte_semaine(maintenant=None):
+    """Bilan de la semaine passée (lundi → dimanche) : chiffres, objectif atteint ou pas, nouvel objectif."""
+    maintenant = maintenant or time.time()
+    lt = time.localtime(maintenant)
+    lundi = maintenant - (lt.tm_wday * 86400 + lt.tm_hour * 3600 + lt.tm_min * 60 + lt.tm_sec)
+    parties = list(historique()["parties"].values())
+    semaine = agreger(filtrer(parties, "7j", maintenant=lundi))
+    avant = agreger(filtrer(parties, "7j", maintenant=lundi - 7 * 86400))
+    tous = json.loads((DONNEES / "objectifs.json").read_text(encoding="utf-8")) if (DONNEES / "objectifs.json").exists() else {}
+    ancien = tous.get(time.strftime("%G-W%V", time.localtime(lundi - 86400)))
+    details = lire_details()
+    suivi = progres.suivi(ancien, [a for a in details if ancien["depuis"] <= a["debut"] < lundi]) if ancien else None
+    nouveau, _ = objectif_semaine(details)
+    return progres.texte_semaine(semaine, avant, ancien, suivi, nouveau)
+
+
+def bilan_du_lundi():
+    """Le lundi, une fois : le bilan de la semaine sur le téléphone."""
+    if time.localtime().tm_wday != 0:
+        return
+    vu, semaine = DONNEES / "derniere-semaine.txt", time.strftime("%G-W%V")
+    if vu.exists() and vu.read_text().strip() == semaine:
+        return
+    DONNEES.mkdir(parents=True, exist_ok=True)
+    vu.write_text(semaine)
+    if reglages()["notif_semaine"] and historique()["parties"]:
+        notifier(texte_semaine(), titre="Ta semaine sur Valorant", lien=lien("progres"))
 
 
 def rapport_derniere():
@@ -549,7 +583,8 @@ def analyse_video(mid, video, nom, fin_ms, decalage=0.0):
                 {"role": "user", "content": f"Notes sur les images avant chaque mort :\n{notes}\n\nFaits de la partie :\n{r['faits']}"}], longueur=500)
             etat["etat"] = "terminé"
             ecrire_rapport(r)
-            notifier(f"Vidéo analysée ({a['carte']}, {a['agent']}) :\n\n{etat['bilan']}", lien=lien(mid))
+            if reglages()["notif_partie"]:
+                notifier(f"Vidéo analysée ({a['carte']}, {a['agent']}) :\n\n{etat['bilan']}", lien=lien(mid))
         except Exception as e:
             logging.exception("Analyse vidéo")
             etat["etat"] = f"erreur : {e}"
@@ -603,6 +638,9 @@ class Reglages(BaseModel):
     riot_id: str = ""
     region: str = "eu"
     cle: str = ""
+    notif_partie: bool = True
+    notif_session: bool = True
+    notif_semaine: bool = True
 
 
 @app.get("/api/reglages")
@@ -617,7 +655,7 @@ def ecrire_reglages(r: Reglages):
     if r.region not in {"eu", "na", "ap", "kr", "latam", "br"}:
         raise HTTPException(400, "Région inconnue")
     DONNEES.mkdir(parents=True, exist_ok=True)
-    (DONNEES / "reglages.json").write_text(json.dumps({"riot_id": r.riot_id.strip(), "region": r.region}), encoding="utf-8")
+    (DONNEES / "reglages.json").write_text(json.dumps({"riot_id": r.riot_id.strip(), "region": r.region} | {n: getattr(r, n) for n in NOTIFS}), encoding="utf-8")
     if r.cle.strip():
         f = DONNEES / "cle-henrikdev"
         f.touch(mode=0o600)
@@ -674,6 +712,7 @@ def api_stats(periode: str = "30j", mode: str = "", agent: str = "", carte: str 
     if jours:
         avant = agreger(filtrer(parties, periode, mode, agent, carte, maintenant=time.time() - jours * 86400))
     return tableau_stats(parties, **filtres(periode, mode, agent, carte)) | {"avant": avant,
+        "agents": progres.roles_et_choix(filtrer(parties, **filtres(periode, mode, agent, carte)), cv.ROLES),
         "rang": h["rang"], "maj": h["maj"], "complet": h["complet"], "en_cours": VERROU_HISTO.locked(),
         "choix": {"modes": sorted({p["mode"] for p in parties}), "agents": sorted({p["agent"] for p in parties}),
                   "cartes": sorted({p["carte"] for p in parties})}}
@@ -714,7 +753,8 @@ def api_progres():
 def api_analyse(periode: str = "30j", mode: str = "", agent: str = "", carte: str = ""):
     """Économie, duels et comparaison avec ton niveau, sur les parties détaillées de la période."""
     d = lire_details(periode, mode, agent, carte)
-    return {"parties": len(d), "economie": progres.economie(d), "duels": progres.duels(d), "comparaison": progres.comparaison(d)}
+    return {"parties": len(d), "economie": progres.economie(d), "duels": progres.duels(d), "comparaison": progres.comparaison(d),
+            "ouvertures": progres.ouvertures(d), "competences": progres.competences(d)}
 
 
 @app.get("/api/cartes")
@@ -806,6 +846,50 @@ def texte_derniere():
 def texte_stats(nombre: int = 10):
     """Pour Anna : rang et stats des dernières parties, en texte."""
     return {"texte": en_400(stats, nombre)}
+
+
+@app.get("/api/texte/bilan")
+def texte_bilan(periode: str = "30j", mode: str = "", agent: str = "", carte: str = ""):
+    """Pour Anna : tout ce qu'il faut pour répondre à « ma pire carte ? », « mes parties d'hier ? », « je progresse ? »."""
+    if periode not in ("hier", "7j", "30j", "90j", "acte", "tout"):
+        raise HTTPException(400, "Période : hier, 7j, 30j, 90j, acte ou tout")
+    parties = list(historique()["parties"].values())
+    vrai_nom = lambda cle, v: next((p[cle] for p in parties if p[cle].lower() == v.strip().lower()), v) if v else v  # « bind » → « Bind »
+    carte, agent = vrai_nom("carte", carte), vrai_nom("agent", agent)
+    if periode == "hier":
+        minuit = time.mktime(time.localtime()[:3] + (0, 0, 0, 0, 0, -1))
+        liste = [p for p in filtrer(parties, "tout", mode, agent, carte) if minuit - 86400 <= p["debut"] < minuit]
+        details = [a for a in lire_details("tout", mode, agent, carte) if minuit - 86400 <= a["debut"] < minuit]
+    else:
+        liste, details = filtrer(parties, periode, mode, agent, carte), lire_details(periode, mode, agent, carte)
+    if not liste:
+        return {"texte": f"Aucune partie sur cette période ({periode})."}
+    t = tableau_stats(liste, periode="tout")
+    ligne = lambda x: (f"{x['nom']} : {x['parties']} parties, {x['pct_victoires']} % de victoires, K/D {x['kd']}, "
+                       f"ACS {x['acs']}, headshots {x['hs']} %")
+    l = [f"Période : {periode}" + (f", mode {mode}" if mode else "") + (f", agent {agent}" if agent else "") + (f", carte {carte}" if carte else ""),
+         "Total — " + ligne({"nom": "toutes", **t["total"]}),
+         "Parties : " + " ; ".join(f"{time.strftime('%d/%m %H:%M', time.localtime(p['debut']))} {p['mode']} {p['carte']} {p['agent']} "
+                                   f"{'V' if p['victoire'] else 'D' if p['victoire'] is False else '-'} {p['k']}/{p['d']}/{p['a']}" for p in liste[:15]),
+         "Par carte (de la plus jouée) :", *[" - " + ligne(x) for x in t["par_carte"]],
+         "Par agent :", *[" - " + ligne(x) for x in t["par_agent"]]]
+    choix = [c for c in progres.roles_et_choix(liste, cv.ROLES)["cartes"] if c["conseil"]]
+    if choix:
+        l.append("Meilleur agent par carte : " + ", ".join(f"{c['carte']} → {c['conseil']['agent']} ({c['conseil']['pct']} %)" for c in choix))
+    if details:
+        l.append(f"Sur les {len(details)} parties détaillées :")
+        l += [f" - {m['nom']} : toi {m['moi']}{m['suffixe']}" + (f", ton niveau {m['niveau']}{m['suffixe']}" if m.get("niveau") is not None else "")
+              for m in progres.comparaison(details) if m["moi"] is not None]
+        o = progres.ouvertures(details)
+        if o["total"]:
+            l.append(f" - Duels d'ouverture : {o['gagnes']} gagnés sur {o['total']} ({o['pct']} %), "
+                     + ", ".join(f"{x['nom']} {x['pct']} %" for x in o["cotes"]))
+        e = progres.economie(details)
+        l.append(" - Économie : " + ", ".join(f"{x['achat']} {x['pct_gagnes']} % de rounds gagnés" for x in e["achats"]))
+    o = objectif_semaine(lire_details())[0]
+    if o:
+        l.append(f"Objectif de la semaine : {o['nom']} {'au moins' if o['haut'] else 'au plus'} {o['cible']}{o['suffixe']}.")
+    return {"texte": "\n".join(l)}
 
 
 @app.get("/valorant/fichiers/{mid}/{nom}")

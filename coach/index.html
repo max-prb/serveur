@@ -49,6 +49,9 @@ ol.exos{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px}o
 .zones li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.zones ul{list-style:none;margin:0 0 16px;padding:0}
 .jauge{display:inline-block;width:72px;height:6px;border-radius:3px;background:var(--raised);vertical-align:middle;margin-right:8px;overflow:hidden}.jauge i{display:block;height:100%;background:var(--accent)}
 @media (max-width:900px){.chaleur{grid-template-columns:1fr}}
+.case{display:flex;gap:10px;align-items:center;font-size:13px;margin:8px 0;cursor:pointer}.case input{accent-color:var(--accent);width:16px;height:16px}
+td:has(.jauge){white-space:nowrap}
+.actions{display:flex;gap:12px;margin-top:8px}
 .clip div.txt{padding:12px 14px}.clip b{font-weight:500}.clip p{margin:4px 0 0;font-size:12px;color:var(--muted)}
 main{padding:32px 32px 64px;min-width:0;max-width:1280px}
 h1{margin:0;font-size:28px;font-weight:500;line-height:1.15}
@@ -82,6 +85,7 @@ tr:last-child td{border-bottom:0}
 .morts-video p{margin:8px 0 0;font-size:13px;color:#d4d4d8}
 .vide{color:var(--muted);text-align:center;padding:64px 20px}
 .ligne{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ligne{min-width:0}.ligne>.seg{min-width:0}
 input[type=number]{width:88px;min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line2);background:var(--bg)}
 .apercu{max-width:100%;border-radius:8px;margin-top:12px;display:block}
 .erreur{color:#f08a8d}
@@ -122,6 +126,10 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <label class="champ-l">Région<select id="r-region"><option value="eu">EU</option><option value="na">NA</option><option value="ap">AP</option><option value="kr">KR</option><option value="latam">LATAM</option><option value="br">BR</option></select></label>
     <label class="champ-l"><span>Clé API HenrikDev <span id="r-cle-etat"></span></span><input id="r-cle" type="password" autocomplete="off" placeholder="HDEV-…"></label>
     <p class="sous" style="font-size:12px">La clé se demande sur le Discord de HenrikDev. Elle reste sur le serveur, lisible par ton compte seul.</p>
+    <fieldset style="border:0;padding:0;margin:16px 0 0"><legend style="font-size:13px;font-weight:500;padding:0">Notifications sur le téléphone</legend>
+      <label class="case"><input type="checkbox" id="r-notif_partie"> Le rapport après chaque partie (et l'analyse de la vidéo)</label>
+      <label class="case"><input type="checkbox" id="r-notif_session"> Le bilan de ta session de jeu</label>
+      <label class="case"><input type="checkbox" id="r-notif_semaine"> Le bilan de la semaine, le lundi</label></fieldset>
     <p class="sous erreur" id="r-msg" role="status"></p>
     <div class="ligne" style="justify-content:flex-end;margin-top:16px"><button class="btn" value="annuler" formnovalidate>Annuler</button><button class="btn primaire" id="r-enregistrer" value="ok">Enregistrer</button></div>
   </form>
@@ -273,11 +281,41 @@ async function vueStats() {
         bulle: p => `<b>${nb(p[mesure], MESURES[mesure][1])}</b>${s.pas === "semaine" ? "semaine du " : ""}${new Date(p.jour + "T12:00").toLocaleDateString("fr-CH", { weekday: s.pas === "jour" ? "short" : undefined, day: "numeric", month: "short" })} · ${p.parties} partie${p.parties > 1 ? "s" : ""}` })}</div></div>
     <div class="carte grille"><h2>Par agent</h2><div style="overflow-x:auto">${tableau("agent", s.par_agent, colsGroupe("Agent"))}</div></div>
     <div class="carte grille"><h2>Par carte</h2><div style="overflow-x:auto">${tableau("carte", s.par_carte, colsGroupe("Carte"))}</div></div>
-    <div class="carte grille"><h2>Par mode</h2><div style="overflow-x:auto">${tableau("mode", s.par_mode, colsGroupe("Mode"))}</div></div>`
+    <div class="carte grille"><h2>Par mode</h2><div style="overflow-x:auto">${tableau("mode", s.par_mode, colsGroupe("Mode"))}</div></div>
+    ${comparer(s)}
+    ${rolesEtPicks(s.agents)}`
     : `<div class="vide">${s.maj ? "Aucune partie sur cette période avec ces filtres." : "Ton historique arrive : la première fois, le coach remonte toutes tes parties (quelques minutes)."}</div>`}`;
   brancherFiltres(); brancherTris(vueStats); brancherCourbes();
   document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { mesure = b.dataset.m; vueStats(); });
+  document.querySelectorAll("[data-cmp]").forEach(b => b.onclick = () => { CMP = { type: b.dataset.cmp, a: "", b: "" }; vueStats(); });
+  document.querySelectorAll("select[data-c]").forEach(x => x.onchange = () => { CMP[x.dataset.c] = x.value; vueStats(); });
   synchro(s);
+}
+// Deux agents ou deux cartes côte à côte ; le meilleur chiffre de chaque ligne en vert
+let CMP = { type: "agent", a: "", b: "" };
+function comparer(s) {
+  const l = CMP.type === "agent" ? s.par_agent : s.par_carte;
+  if (l.length < 2) return "";
+  const A = l.find(x => x.nom === CMP.a) || l[0], B = l.find(x => x.nom === CMP.b && x !== A) || l.find(x => x !== A);
+  const sel = (c, x) => `<select class="choix" data-c="${c}" aria-label="${c === "a" ? "Premier" : "Second"} choix">${l.map(y => `<option ${y === x ? "selected" : ""}>${esc(y.nom)}</option>`).join("")}</select>`;
+  const lignes = [["Parties", "parties"], ["Victoires", "pct_victoires", " %"], ["K/D", "kd"], ["KDA", "kda"], ["Headshots", "hs", " %"],
+    ["Dégâts / round", "adr"], ["ACS", "acs"], ["Écart de dégâts / round", "dd"], ["Kills / partie", "kills_partie"]];
+  const cell = (x, y, k, suf) => `<td class="num ${k !== "parties" && x[k] != null && y[k] != null && x[k] > y[k] ? "v" : ""}">${nb(x[k], suf)}</td>`;
+  return `<div class="carte grille"><div class="ligne" style="justify-content:space-between"><h2 style="margin:0">Comparer</h2>
+      <div class="seg" role="group" aria-label="Comparer">${[["agent", "Deux agents"], ["carte", "Deux cartes"]].map(([v, t]) => `<button data-cmp="${v}" aria-pressed="${CMP.type === v}">${t}</button>`).join("")}</div></div>
+    <div style="overflow-x:auto"><table><thead><tr><th></th><th class="num">${sel("a", A)}</th><th class="num">${sel("b", B)}</th></tr></thead>
+    <tbody>${lignes.map(([n, k, suf = ""]) => `<tr><td>${n}</td>${cell(A, B, k, suf)}${cell(B, A, k, suf)}</tr>`).join("")}</tbody></table></div>
+    <p class="legende">En vert : le meilleur des deux. Avec peu de parties, l'écart peut venir du hasard.</p></div>`;
+}
+function rolesEtPicks(g) {
+  if (!g || !g.roles.length) return "";
+  return `<div class="grille deux">
+    <div class="carte"><h2>Tes rôles</h2><div style="overflow-x:auto">${tableau("roles", g.roles.map(r => ({ nom: r.role, ...r })),
+      [["nom", "Rôle"], ["parties", "Parties", v => nb(v)], ["pct", "Victoires", v => nb(v, " %")], ["acs", "ACS", v => nb(v)]])}</div></div>
+    <div class="carte"><h2>Quel agent sur quelle carte</h2><table><tbody>${g.cartes.map(c => `<tr><td>${esc(c.carte)}</td><td>${c.conseil
+      ? `<b style="font-weight:500">${esc(c.conseil.agent)}</b> <span class="sous" style="margin:0">· ${nb(c.conseil.pct, " %")} de victoires en ${c.conseil.parties} parties</span>`
+      : `<span class="sous" style="margin:0">–</span>`}</td></tr>`).join("")}</tbody></table>
+      <p class="legende">Le conseil de pick : ton agent qui gagne le plus sur la carte, parmi ceux joués au moins 3 fois et qui gagnent au moins une partie sur deux (sinon : –).</p></div></div>`;
 }
 function synchro(s) {
   const lancer = async tout => { try { await api("/api/synchroniser" + (tout ? "?tout=true" : ""), { method: "POST" }); } catch (e) { return alert(e.message); } setTimeout(route, 3000); };
@@ -314,6 +352,23 @@ async function vueParties() {
 }
 
 let genre = "";
+// Télécharger un clip, ou l'envoyer (WhatsApp, Discord…) depuis le téléphone ; sinon copier son lien
+function exporter(mid, clip, nom) {
+  const url = `/valorant/fichiers/${mid}/${clip}`, fichier = nom.replace(/[^\w\- ]+/g, "").trim().replace(/ +/g, "-") + ".mp4";
+  return `<div class="actions"><a class="lien-btn" href="${url}" download="${esc(fichier)}">Télécharger</a>
+    <button class="lien-btn" data-partage="${url}" data-nom="${esc(fichier)}">Partager</button></div>`;
+}
+function brancherPartage() {
+  document.querySelectorAll("[data-partage]").forEach(b => b.onclick = async () => {
+    const url = new URL(b.dataset.partage, location.href).href;
+    try {
+      const f = new File([await (await fetch(url)).blob()], b.dataset.nom, { type: "video/mp4" });
+      if (navigator.canShare?.({ files: [f] })) return await navigator.share({ files: [f], title: b.dataset.nom });
+      await navigator.clipboard.writeText(url);
+      b.textContent = "Lien copié";
+    } catch (e) { if (e.name !== "AbortError") b.textContent = "Partage impossible"; }
+  });
+}
 async function vueClips() {
   const c = await api("/api/clips");
   const l = c.filter(x => !genre || x.genre === genre);
@@ -325,9 +380,11 @@ async function vueClips() {
     <div class="clips">${l.map(x => `<div class="clip">
       ${x.clip ? `<video src="/valorant/fichiers/${x.match}/${x.clip}" controls preload="metadata" playsinline></video>` : `<a class="sans" href="#${x.match}">Pas encore de vidéo : envoie l'enregistrement dans le rapport</a>`}
       <div class="txt"><b>${esc(x.titre)}</b> <span class="sous">· round ${x.round}${x.lieu ? " · " + esc(x.lieu) : ""}</span>
-      <p>${esc(x.carte)} · ${esc(x.agent)} · ${jourCourt(x.debut)} · <a href="#${x.match}">rapport</a></p>${x.commentaire ? `<p>${esc(x.commentaire)}</p>` : ""}</div></div>`).join("")}</div>
+      <p>${esc(x.carte)} · ${esc(x.agent)} · ${jourCourt(x.debut)} · <a href="#${x.match}">rapport</a></p>${x.commentaire ? `<p>${esc(x.commentaire)}</p>` : ""}
+      ${x.clip ? exporter(x.match, x.clip, `${x.titre} ${x.carte} round ${x.round}`) : ""}</div></div>`).join("")}</div>
     ${l.length ? "" : `<div class="vide">Aucun clip pour l'instant. Analyse des parties, puis envoie leur vidéo.</div>`}`;
   document.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { genre = b.dataset.g; vueClips(); });
+  brancherPartage();
 }
 
 // ---------- Progrès : objectif, entraînement, ton niveau, RR, sessions ----------
@@ -413,7 +470,18 @@ async function vueDuels() {
       <div class="carte"><h2>Contre quelle arme</h2><p class="sous" style="margin:0 0 8px">L'arme de l'adversaire dans le duel.</p><div style="overflow-x:auto">${tableau("d-armes", d.armes, colsDuel("Arme ennemie"))}</div></div>
       <div class="carte"><h2>Contre quel agent</h2><p class="sous" style="margin:0 0 8px">L'agent de l'adversaire dans le duel.</p><div style="overflow-x:auto">${tableau("d-agents", d.agents, colsDuel("Agent ennemi"))}</div></div>
     </div>
-    <div class="carte grille"><h2>Tes armes</h2><div style="overflow-x:auto">${tableau("d-mes", d.mes_armes, [["nom", "Arme"], ["kills", "Kills", v => nb(v)]])}</div></div>`
+    ${a.ouvertures.total ? `<div class="carte grille"><h2>Duels d'ouverture</h2>
+      <p class="sous" style="margin:0 0 12px">Le premier kill du round : tu en es dans ${nb(a.ouvertures.pct_rounds, " %")} des rounds et tu en gagnes
+        <b style="font-weight:500;color:var(--text)">${a.ouvertures.gagnes} sur ${a.ouvertures.total} (${nb(a.ouvertures.pct, " %")})</b>
+        · ${a.ouvertures.cotes.map(c => `en ${esc(c.nom)} ${nb(c.pct, " %")}`).join(" · ")}.</p>
+      <div class="grille deux" style="margin:0">
+        <div style="overflow-x:auto">${tableau("o-lieux", a.ouvertures.lieux, colsDuel("Endroit"))}</div>
+        <div style="overflow-x:auto">${tableau("o-adv", a.ouvertures.adversaires, colsDuel("Agent ennemi"))}</div></div></div>` : ""}
+    <div class="grille deux">
+      <div class="carte"><h2>Tes armes</h2><div style="overflow-x:auto">${tableau("d-mes", d.mes_armes, [["nom", "Arme"], ["kills", "Kills", v => nb(v)]])}</div></div>
+      <div class="carte"><h2>Tes compétences</h2>${a.competences.length ? `<table><tbody>${a.competences.map(c => `<tr><td>${c.touche}</td><td class="num">${nb(c.par_round)} par round</td></tr>`).join("")}</tbody></table>
+        <p class="legende">Compare-toi aux joueurs de ton rôle dans l'onglet Progrès (ligne « Compétences / round »).</p>` : `<p class="sous">Pas de données de compétences pour ces parties.</p>`}</div>
+    </div>`
     : `<div class="vide">Aucune partie détaillée sur cette période.</div>`}`;
   brancherFiltres(); brancherTris(vueDuels);
 }
@@ -486,9 +554,9 @@ function video(r) {
     el.innerHTML = `<div class="ligne" style="justify-content:space-between"><h2 style="margin:0">Analyse de la vidéo</h2><span class="puce ${fini ? (v.etat === "terminé" ? "verte" : "rouge") : "ambre"}">${esc(v.etat)}</span></div>
       ${v.bilan ? `<p class="texte" style="margin-top:12px">${esc(v.bilan)}</p>` : ""}
       ${(v.highlights || []).some(h => h.clip) ? `<h2 style="margin-top:16px">Tes moments forts</h2><div class="morts-video">${v.highlights.filter(h => h.clip).map(h => `<div><video src="/valorant/fichiers/${id}/${h.clip}" controls preload="metadata" playsinline></video>
-        <p><b>Round ${h.round}</b> · ${esc(h.type)}</p></div>`).join("")}</div><h2 style="margin-top:16px">Avant tes morts</h2>` : ""}
+        <p><b>Round ${h.round}</b> · ${esc(h.type)}</p>${exporter(id, h.clip, `${h.type} ${r.analyse.carte} round ${h.round}`)}</div>`).join("")}</div><h2 style="margin-top:16px">Avant tes morts</h2>` : ""}
       <div class="morts-video">${v.morts.filter(m => m.clip).map(m => `<div><video src="/valorant/fichiers/${id}/${m.clip}" controls preload="metadata" playsinline></video>
-        <p><b>Round ${m.round}</b> · ${esc(m.lieu)}${m.commentaire ? " — " + esc(m.commentaire) : ""}</p></div>`).join("")}</div>
+        <p><b>Round ${m.round}</b> · ${esc(m.lieu)}${m.commentaire ? " — " + esc(m.commentaire) : ""}</p>${exporter(id, m.clip, `Mort ${r.analyse.carte} round ${m.round}`)}</div>`).join("")}</div>
       <details style="margin-top:14px"><summary class="sous" style="cursor:pointer">Les clips ne montrent pas ta mort ? Régler le décalage</summary>
         <p class="sous">L'horloge de l'enregistrement et celle de Riot peuvent différer de quelques secondes. L'image doit montrer le moment de ta 1re mort.</p>
         <div class="ligne"><input type="number" id="decalage" step="1" value="${v.decalage || 0}" aria-label="Décalage en secondes"> s
@@ -498,6 +566,7 @@ function video(r) {
     if (!fini) minuteur = setTimeout(async () => { if (actuelle === id) video(await api("/api/valorant/parties/" + id)); }, 3000);
     $("#voir").onclick = () => { const i = $("#apercu"); i.hidden = false; i.src = `/api/valorant/${id}/apercu?decalage=${+$("#decalage").value || 0}&t=${Date.now()}`; };
     $("#relancer").onclick = async () => { await api(`/api/valorant/${id}/video/relancer`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ secondes: +$("#decalage").value || 0 }) }).catch(e => alert(e.message)); ouvrir(id); };
+    brancherPartage();
   }
   $("#envoyer").onclick = () => {
     const f = $("#fichier").files[0];
@@ -512,10 +581,12 @@ function video(r) {
   };
 }
 
+const NOTIFS = ["notif_partie", "notif_session", "notif_semaine"];
 async function ouvrirReglages() {
   const r = await api("/api/reglages");
   $("#r-riot").value = r.riot_id; $("#r-region").value = r.region; $("#r-cle").value = "";
   $("#r-cle-etat").textContent = r.cle ? "(enregistrée)" : "(manquante)"; $("#r-msg").textContent = "";
+  NOTIFS.forEach(n => $("#r-" + n).checked = r[n]);
   $("#reglages").showModal();
 }
 $("#ouvrir-reglages").onclick = ouvrirReglages;
@@ -524,7 +595,8 @@ $("#r-enregistrer").onclick = async e => {
   e.preventDefault();
   try {
     await api("/api/reglages", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ riot_id: $("#r-riot").value.trim(), region: $("#r-region").value, cle: $("#r-cle").value.trim() }) });
+      body: JSON.stringify({ riot_id: $("#r-riot").value.trim(), region: $("#r-region").value, cle: $("#r-cle").value.trim(),
+        ...Object.fromEntries(NOTIFS.map(n => [n, $("#r-" + n).checked])) }) });
     $("#reglages").close();
   } catch (err) { $("#r-msg").textContent = err.message; }
 };

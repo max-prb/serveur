@@ -125,7 +125,9 @@ def analyser(match, puuid, callouts=()):
         "morts_par_lieu": compte(morts, "lieu"), "kills_par_lieu": compte(kills, "lieu"), "kills_par_arme": compte(kills, "arme"),
         "morts_par_cote": compte(morts, "cote"), "achats": par_achat, "desynchro": desynchro, "argent_garde": argent_garde,
         "depense_moyenne": round(moi["economy"]["spent"]["average"]), "rounds": rounds, "morts": morts, "kills": kills,
-        "highlights": highlights, "lobby": lobby(joueurs, puuid, nb_rounds),
+        "highlights": highlights, "lobby": lobby(joueurs, puuid, nb_rounds), "role": ROLES.get(moi["character"], "?"),
+        "utilitaires": round(utilitaires(moi) / max(1, nb_rounds), 2) if utilitaires(moi) is not None else None,
+        "casts": moi.get("ability_casts") or {},
     }
 
 
@@ -136,10 +138,25 @@ def lobby(joueurs, puuid, nb_rounds):
     tirs = somme(lambda p: p["stats"].get("headshots")) + somme(lambda p: p["stats"].get("bodyshots")) + somme(lambda p: p["stats"].get("legshots"))
     morts = max(1, somme(lambda p: p["stats"]["deaths"]))
     n, r = max(1, len(autres)), max(1, nb_rounds)
-    return {"hs": round(100 * somme(lambda p: p["stats"].get("headshots")) / tirs, 1) if tirs else None,
+    role = ROLES.get(next(p["character"] for p in joueurs if p["puuid"] == puuid))
+    meme_role = [u for p in autres if ROLES.get(p["character"]) == role and (u := utilitaires(p)) is not None]  # un duelliste lance moins qu'un contrôleur
+    return {"utilitaires": round(sum(meme_role) / len(meme_role) / r, 2) if meme_role else None,
+            "assists": round(somme(lambda p: p["stats"]["assists"]) / n / r, 2),"hs": round(100 * somme(lambda p: p["stats"].get("headshots")) / tirs, 1) if tirs else None,
             "adr": round(somme(lambda p: p.get("damage_made")) / n / r), "acs": round(somme(lambda p: p["stats"]["score"]) / n / r),
             "kd": round(somme(lambda p: p["stats"]["kills"]) / morts, 2),
             "kda": round((somme(lambda p: p["stats"]["kills"]) + somme(lambda p: p["stats"]["assists"])) / morts, 2)}
+
+
+ROLES = {**dict.fromkeys(("Jett", "Reyna", "Raze", "Phoenix", "Yoru", "Neon", "Iso", "Waylay"), "Duelliste"),
+         **dict.fromkeys(("Sova", "Breach", "Skye", "KAY/O", "Fade", "Gekko", "Tejo"), "Initiateur"),
+         **dict.fromkeys(("Brimstone", "Omen", "Viper", "Astra", "Harbor", "Clove"), "Contrôleur"),
+         **dict.fromkeys(("Sage", "Cypher", "Killjoy", "Chamber", "Deadlock", "Vyse", "Veto"), "Sentinelle")}
+
+
+def utilitaires(p):
+    """Compétences lancées dans la partie (C, Q, E et ultime), ou None si HenrikDev ne les donne pas."""
+    c = p.get("ability_casts") or {}
+    return sum(v or 0 for v in c.values()) if c else None
 
 
 MULTI = {3: "3K", 4: "4K", 5: "ACE"}

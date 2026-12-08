@@ -37,6 +37,33 @@ def test_comparaison_objectif_et_entrainement():
     assert ex[0]["pour"] == "Premières morts / 10 rounds" and any(x["pour"] == "Économie" for x in ex) and ex[-1]["pour"] == "Routine"
 
 
+def test_ouvertures_competences_et_semaine():
+    o = progres.ouvertures(analyses())
+    assert o["total"] == o["gagnes"] + 2 and o["pct_rounds"] == round(100 * o["total"] / 6, 1)  # 1 première mort par partie
+    assert {l["nom"] for l in o["cotes"]} <= {"attaque", "défense"} and o["lieux"] and o["adversaires"][0]["nom"] == "Jett"
+    assert progres.competences(analyses())[0] == {"touche": "C", "par_round": 1.0}  # 3 lancers en 3 rounds
+    c = {m["cle"]: m for m in progres.comparaison(analyses())}
+    assert c["utilitaires"]["moi"] == 4.0 and c["utilitaires"]["niveau"] == 4.0 and c["assists"]["moi"] == round(1 / 3, 2)
+    stats = {"parties": 5, "victoires": 3, "defaites": 2, "pct_victoires": 60.0, "kd": 1.2, "hs": 22.0, "adr": 140}
+    avant = stats | {"pct_victoires": 50.0, "kd": 1.0, "hs": 20.0, "adr": 150}
+    obj = {"nom": "Headshots", "suffixe": " %", "cible": 25, "haut": True}
+    t = progres.texte_semaine(stats, avant, obj, {"atteint": False, "moyenne": 22.0}, obj | {"cible": 24})
+    assert "60.0 % de victoires (+10.0 %)" in t and "adr" not in t and "(-10)" in t and "pas atteint (22.0 % pour 25 %" in t
+    assert t.endswith("Nouvel objectif : Headshots au moins 24 %.")
+    assert progres.texte_semaine({"parties": 0}, None).startswith("Pas de partie")
+
+
+def test_roles_et_choix():
+    p = lambda agent, carte, v: {"agent": agent, "carte": carte, "victoire": v, "rounds": 20, "points": 4000 if v else 3000}
+    l = [p("Jett", "Ascent", True)] * 3 + [p("Omen", "Ascent", False)] * 3 + [p("Omen", "Bind", True)] * 2 \
+        + [{"agent": "Jett", "carte": "Ascent", "victoire": None, "rounds": 0, "points": 0}]  # deathmatch ignoré
+    r = progres.roles_et_choix(l, cv.ROLES)
+    assert [x["role"] for x in r["roles"]] == ["Contrôleur", "Duelliste"] and r["roles"][1]["pct"] == 100.0
+    ascent = r["cartes"][0]
+    assert ascent["carte"] == "Ascent" and ascent["conseil"]["agent"] == "Jett" and r["cartes"][1]["conseil"] is None  # Bind : 2 parties seulement
+    assert progres.roles_et_choix([p("Omen", "Ascent", False)] * 3, cv.ROLES)["cartes"][0]["conseil"] is None  # 0 % : pas de conseil
+
+
 def partie(i, debut, victoire=True, points=5000):
     return {"id": f"p{i}", "debut": debut, "victoire": victoire, "rounds": 20, "points": points, "k": 15, "d": 15}
 

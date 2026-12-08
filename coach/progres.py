@@ -47,6 +47,73 @@ def duels(details):
             "mes_armes": sorted(({"nom": n, "kills": v} for n, v in mes_armes.items()), key=lambda l: -l["kills"])}
 
 
+def roles_et_choix(parties, roles, minimum=3):
+    """Victoires par rôle, et pour chaque carte l'agent qui te réussit le mieux (au moins `minimum` parties) : conseil de pick."""
+    avec = [p for p in parties if p["rounds"] and p["victoire"] is not None]  # pas le deathmatch
+
+    def bilan(groupe):
+        v = sum(p["victoire"] for p in groupe)
+        return {"parties": len(groupe), "victoires": v, "pct": pct(v, len(groupe)),
+                "acs": round(sum(p["points"] for p in groupe) / sum(p["rounds"] for p in groupe))}
+    par_role, par_carte = {}, {}
+    for p in avec:
+        par_role.setdefault(roles.get(p["agent"], "?"), []).append(p)
+        par_carte.setdefault(p["carte"], {}).setdefault(p["agent"], []).append(p)
+    cartes = []
+    for carte, agents in par_carte.items():
+        lignes = sorted(({"agent": a, "role": roles.get(a, "?"), **bilan(g)} for a, g in agents.items()), key=lambda l: -l["parties"])
+        assez = [l for l in lignes if l["parties"] >= minimum and l["pct"] >= 50]  # pas de conseil sur un agent qui perd
+        conseil = max(assez, key=lambda l: (l["pct"], l["acs"]), default=None)
+        cartes.append({"carte": carte, "parties": sum(l["parties"] for l in lignes), "agents": lignes, "conseil": conseil})
+    return {"roles": sorted(({"role": r, **bilan(g)} for r, g in par_role.items()), key=lambda l: -l["parties"]),
+            "cartes": sorted(cartes, key=lambda c: -c["parties"])}
+
+
+def ouvertures(details):
+    """Duels d'ouverture : le premier kill du round, quand c'est toi qui tues ou toi qui meurs."""
+    duels = [{"gagne": True, "cote": k.get("cote", "?"), "lieu": k["lieu"], "adversaire": k.get("victime_agent", "?")}
+             for a in details for k in a["kills"] if k.get("premier_sang")]
+    duels += [{"gagne": False, "cote": m.get("cote", "?"), "lieu": m["lieu"], "adversaire": m.get("tueur_agent", "?")}
+              for a in details for m in a["morts"] if m.get("premiere")]
+    rounds = sum(len(a["rounds"]) for a in details)
+
+    def par(cle):
+        t = {}
+        for d in duels:
+            t.setdefault(d[cle], [0, 0])[0 if d["gagne"] else 1] += 1
+        return sorted(({"nom": n, "gagnes": g, "perdus": p, "pct": pct(g, g + p)} for n, (g, p) in t.items()), key=lambda l: -(l["gagnes"] + l["perdus"]))
+    g = sum(d["gagne"] for d in duels)
+    return {"total": len(duels), "gagnes": g, "pct": pct(g, len(duels)), "pct_rounds": pct(len(duels), rounds),
+            "cotes": par("cote"), "lieux": par("lieu")[:8], "adversaires": par("adversaire")[:8]}
+
+
+def competences(details):
+    """Compétences lancées par round, touche par touche (C, Q, E, ultime)."""
+    avec = [a for a in details if a.get("casts")]
+    rounds = sum(len(a["rounds"]) for a in avec)
+    noms = {"c_cast": "C", "q_cast": "Q", "e_cast": "E", "x_cast": "Ultime"}
+    return [{"touche": n, "par_round": ratio(sum(a["casts"].get(k) or 0 for a in avec), rounds)} for k, n in noms.items()] if rounds else []
+
+
+def texte_semaine(stats, avant, objectif=None, suivi_=None, nouveau=None):
+    """Le bilan du lundi, envoyé sur le téléphone."""
+    if not stats["parties"]:
+        l = ["Pas de partie la semaine dernière."]
+    else:
+        ecart = lambda cle, suf="": "" if not avant or not avant["parties"] or stats[cle] is None or avant[cle] is None else \
+            f" ({'+' if stats[cle] >= avant[cle] else ''}{round(stats[cle] - avant[cle], 2)}{suf})"
+        l = [f"{stats['parties']} parties : {stats['victoires']} V / {stats['defaites']} D, {stats['pct_victoires']} % de victoires{ecart('pct_victoires', ' %')}.",
+             f"K/D {stats['kd']}{ecart('kd')}, headshots {stats['hs']} %{ecart('hs', ' %')}, {stats['adr']} dégâts par round{ecart('adr')}."]
+        if avant and avant["parties"]:
+            l.append("(entre parenthèses : l'écart avec la semaine d'avant)")
+    if objectif and suivi_ is not None:
+        l.append(f"Objectif « {objectif['nom']} » : {'atteint' if suivi_['atteint'] else 'pas atteint'}"
+                 + (f" ({suivi_['moyenne']}{objectif['suffixe']} pour {objectif['cible']}{objectif['suffixe']} visé)." if suivi_["moyenne"] is not None else "."))
+    if nouveau:
+        l.append(f"Nouvel objectif : {nouveau['nom']} {'au moins' if nouveau['haut'] else 'au plus'} {nouveau['cible']}{nouveau['suffixe']}.")
+    return "\n".join(l)
+
+
 def mesures(details):
     """Tes chiffres et ceux des joueurs de tes parties (même niveau), sur les mêmes parties."""
     n = len(details)
@@ -67,7 +134,17 @@ def mesures(details):
          "moi": round(10 * sum(a["premieres_morts"] for a in details) / max(1, rounds), 2), "niveau": 1.0, "haut": False},
         {"cle": "echangees", "nom": "Morts échangées", "suffixe": " %", "moi": pct(sum(a["morts_echangees"] for a in details), morts),
          "niveau": None, "haut": True},
+        {"cle": "assists", "nom": "Assists / round", "suffixe": "", "moi": ratio(ast, rounds), "niveau": moy_si(details, lambda a: a["lobby"].get("assists")), "haut": True},
+        # comparé aux joueurs du même rôle que toi dans la partie : un duelliste lance moins de compétences qu'un contrôleur
+        {"cle": "utilitaires", "nom": "Compétences / round (même rôle)", "suffixe": "", "moi": moy_si(details, lambda a: a.get("utilitaires")),
+         "niveau": moy_si(details, lambda a: a["lobby"].get("utilitaires")), "haut": True},
     ]
+
+
+def moy_si(details, f):
+    """Moyenne sur les parties qui ont la donnée (les anciennes analyses ne l'ont pas toujours)."""
+    vals = [v for a in details if (v := f(a)) is not None]
+    return round(sum(vals) / len(vals), 2) if vals else None
 
 
 def comparaison(details):
@@ -85,7 +162,7 @@ CIBLE_ECHANGES = 50  # % : au moins une mort sur deux vengée par un coéquipier
 
 def choisir_objectif(details):
     """Le point le plus en retard sur ton niveau devient l'objectif de la semaine."""
-    candidats = [m for m in comparaison(details) if m.get("ecart") is not None and m["cle"] not in ("acs", "kda")]  # résultats, pas des gestes
+    candidats = [m for m in comparaison(details) if m.get("ecart") is not None and m["cle"] not in ("acs", "kda", "assists")]  # résultats, pas des gestes
     e = next((m for m in comparaison(details) if m["cle"] == "echangees"), None)
     if e and e["moi"] is not None:
         candidats.append(e | {"niveau": CIBLE_ECHANGES, "ecart": round(100 * (e["moi"] - CIBLE_ECHANGES) / CIBLE_ECHANGES)})
@@ -102,7 +179,8 @@ def valeur(cle, a):
     morts = len(a["morts"])
     return {"hs": a["hs"], "adr": a["adr"], "acs": a["acs"], "kd": ratio(k, d), "kda": ratio(k + a["kda"][2], d),
             "premieres_morts": round(10 * a["premieres_morts"] / max(1, len(a["rounds"])), 2),
-            "echangees": pct(a["morts_echangees"], morts)}[cle]
+            "echangees": pct(a["morts_echangees"], morts), "utilitaires": a.get("utilitaires"),
+            "assists": ratio(a["kda"][2], len(a["rounds"]))}[cle]
 
 
 def suivi(objectif, details_semaine):
@@ -124,6 +202,8 @@ EXERCICES = {
            "En partie : après un kill, recule derrière un abri au lieu de chercher le suivant tout de suite."],
     "premieres_morts": ["En partie : n'entre pas en premier sans utilitaire ou sans ton duelliste ; prends le 2e contact.",
                         "En défense : change de position après ton premier contact au lieu de rejouer le même angle."],
+    "utilitaires": ["En partie : lance au moins une compétence avant chaque contact (flash, fumée, repérage), et ton ultime dès qu'il est prêt.",
+                    "En partie personnalisée : 15 minutes par carte pour apprendre 2 lancers utiles par site."],
     "echangees": ["En partie : joue à moins de 10 mètres d'un coéquipier, pour qu'il puisse venger ta mort.",
                   "Avant chaque entrée, annonce-la et attends que quelqu'un te suive."],
 }

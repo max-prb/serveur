@@ -83,3 +83,44 @@ def test_acces(monkeypatch, tmp_path):
     assert client.get("/api/reglages", headers={"Authorization": "Bearer faux"}).status_code == 401
     monkeypatch.setattr(serveur, "TABLEAU", "")
     assert client.post("/api/reglages", json={"region": "eu"}, headers={"Origin": "https://ailleurs.example"}).status_code == 403
+
+
+def partie_stockee(i, jour, mode="Competitive", agent="Jett", gagne=True, k=20, d=10):
+    return {"meta": {"id": f"id-{i}", "map": {"name": "Ascent"}, "mode": mode, "started_at": f"2026-12-{jour:02d}T20:00:00.000Z",
+                     "season": {"short": "e10a1"}},
+            "stats": {"team": "Red", "character": {"name": agent}, "tier": 15, "score": 5000, "kills": k, "deaths": d, "assists": 5,
+                      "shots": {"head": 25, "body": 70, "leg": 5}, "damage": {"made": 3000, "received": 2000}},
+            "teams": {"red": 13 if gagne else 7, "blue": 7 if gagne else 13} if mode != "Deathmatch" else {"red": None, "blue": None}}
+
+
+def test_historique_et_stats(monkeypatch, tmp_path):
+    monkeypatch.setattr(serveur, "DONNEES", tmp_path)
+    monkeypatch.setattr(serveur, "riot", lambda: ("eu", "moi", "TAG"))
+    monkeypatch.setattr(serveur.time, "sleep", lambda s: None)
+    monkeypatch.setattr(serveur, "PAGE", 2)
+    pages = {1: [partie_stockee(1, 7), partie_stockee(2, 6, "Unrated", "Reyna", False, 10, 20)],
+             2: [partie_stockee(3, 5, "Swiftplay"), partie_stockee(4, 4, "Deathmatch", k=30, d=25)],
+             3: [partie_stockee(5, 1, gagne=False)]}
+    appels = []
+    def henrik(chemin, **p):
+        appels.append(p.get("page"))
+        return pages.get(p["page"], []) if "stored-matches" in chemin else {"current": {"tier": {"name": "Platinum 1"}}}
+    monkeypatch.setattr(serveur, "henrik", henrik)
+    h = serveur.synchroniser(tout=True)
+    assert len(h["parties"]) == 5 and h["complet"] and appels == [1, 2, 3, None]
+    appels.clear()
+    serveur.synchroniser()  # rien de neuf : une seule page demandée
+    assert appels == [1, None]
+
+    maintenant = serveur.datetime.datetime(2026, 12, 8, 21, tzinfo=serveur.datetime.timezone.utc).timestamp()
+    parties = list(h["parties"].values())
+    assert len(serveur.filtrer(parties, "7j", maintenant=maintenant)) == 4  # le 1er décembre est trop vieux
+    assert [p["id"] for p in serveur.filtrer(parties, "tout", mode="unrated")] == ["id-2"]
+    t = serveur.tableau_stats(parties, periode="tout")["total"]
+    assert t["parties"] == 5 and (t["victoires"], t["defaites"]) == (2, 2)  # le deathmatch ne compte ni en victoire ni en défaite
+    assert t["pct_victoires"] == 50.0 and t["kills"] == 100 and t["kd"] == round(100 / 75, 2) and t["kda"] == round(125 / 75, 2)
+    assert t["hs"] == 25.0 and t["adr"] == 150 and t["acs"] == 250 and t["dd"] == 50  # 4 parties à 20 rounds, sans le deathmatch
+    s = client.get("/api/stats", params={"periode": "tout", "agent": "Reyna"}).json()
+    assert s["total"]["parties"] == 1 and s["choix"]["modes"] == ["competitive", "deathmatch", "swiftplay", "unrated"]
+    assert s["rang"]["current"]["tier"]["name"] == "Platinum 1"
+    assert client.get("/api/historique", params={"periode": "tout"}).json()[0]["id"] == "id-1"

@@ -22,11 +22,28 @@ aside{border-right:1px solid var(--line);background:var(--nav);padding:20px 12px
 .btn:hover{background:#2c2c2f}.btn:active{transform:scale(.98)}.btn:disabled{opacity:.5;cursor:default}
 .btn.primaire{background:var(--text);border-color:var(--text);color:#141415;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
 .btn.primaire:hover{background:#fff}
-#liste{display:flex;flex-direction:column;gap:2px;margin-top:12px}
-.partie{display:flex;gap:10px;align-items:center;width:100%;min-height:48px;padding:8px 12px;border-radius:8px;border:0;background:none;text-align:left;cursor:pointer;transition:background-color .15s var(--ease)}
-.partie:hover{background:rgba(237,237,237,.04)}.partie[aria-current=true]{background:var(--raised);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
-.partie .res{width:3px;align-self:stretch;border-radius:2px;flex:none}
-.partie b{display:block;font-size:14px;font-weight:500}.partie span{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+#onglets{display:flex;flex-direction:column;gap:2px;margin:8px 0}
+#onglets a{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 12px;border-radius:8px;color:var(--muted);text-decoration:none;transition:background-color .15s var(--ease)}
+#onglets a:hover{background:rgba(237,237,237,.04);color:var(--text)}#onglets a[aria-current=page]{background:var(--raised);color:var(--text)}
+#onglets svg{flex:none}
+.filtres{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:20px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:8px;padding:2px;gap:2px;background:var(--bg)}
+.seg{max-width:100%;overflow-x:auto}.seg button{white-space:nowrap;flex:none;min-height:30px;padding:0 12px;border:0;border-radius:6px;background:none;color:var(--muted);cursor:pointer;font-size:13px}
+.seg button[aria-pressed=true]{background:var(--raised);color:var(--text)}
+select.choix{min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line2);background:var(--bg);color:var(--text);font:inherit;font-size:13px}
+th button{all:unset;cursor:pointer}th button:hover{color:var(--text)}th[aria-sort] button{color:var(--text)}
+th button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.num{text-align:right}
+.lien-btn{background:none;border:0;padding:0;color:var(--text);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font:inherit;font-size:13px}
+.graphique{position:relative}.graphique svg{display:block;width:100%;height:auto;overflow:visible}
+.bulle{position:absolute;pointer-events:none;background:var(--raised);border:1px solid var(--line2);border-radius:8px;padding:8px 10px;font-size:12px;white-space:nowrap;transform:translate(-50%,calc(-100% - 12px))}
+.bulle b{display:block;font-size:14px;font-weight:500}
+.precision{display:flex;height:12px;gap:2px;margin:12px 0 8px}.precision div{border-radius:4px;min-width:4px}
+.clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:16px}
+.clip{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.clip video,.clip .sans{width:100%;aspect-ratio:16/9;display:block;background:#000}
+.clip .sans{display:grid;place-items:center;background:var(--bg);color:var(--dim);font-size:12px;text-align:center;padding:16px}
+.clip div.txt{padding:12px 14px}.clip b{font-weight:500}.clip p{margin:4px 0 0;font-size:12px;color:var(--muted)}
 main{padding:32px 32px 64px;min-width:0;max-width:1280px}
 h1{margin:0;font-size:28px;font-weight:500;line-height:1.15}
 h2{margin:0 0 12px;font-size:14px;font-weight:500}
@@ -77,7 +94,11 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <div class="marque"><div class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></div>Coach Valorant</div>
   <button class="btn primaire" id="analyser">Analyser ma dernière partie</button>
   <p class="sous" id="msg" role="status" style="padding:0 8px;font-size:12px;margin:0"></p>
-  <nav id="liste" aria-label="Parties analysées"></nav>
+  <nav id="onglets" aria-label="Sections">
+    <a href="#stats" data-vue="stats"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Statistiques</a>
+    <a href="#parties" data-vue="parties"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Parties</a>
+    <a href="#clips" data-vue="clips"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>Clips</a>
+  </nav>
   <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
     <button class="btn" id="ouvrir-reglages">Réglages</button>
     <a id="lien-tableau" href="http://localhost:8080/" style="padding:0 8px;font-size:13px;color:var(--muted);text-decoration:none">← Tableau de bord</a>
@@ -109,14 +130,195 @@ async function api(url, opts) {
   return r.json();
 }
 
-async function liste() {
-  const p = await api("/api/valorant/parties");
-  $("#liste").innerHTML = p.map(x => `<button class="partie" data-id="${x.match}" aria-current="${x.match === actuelle}">
-    <span class="res" style="background:${x.victoire ? "var(--teal)" : "var(--red)"}"></span>
-    <span><b>${esc(x.carte)} · ${esc(x.agent)}</b><span>${x.victoire ? "Victoire" : "Défaite"} ${x.score.join("-")} · ${x.kda.join("/")} · ${date(x.debut)}</span></span></button>`).join("")
-    || `<p class="sous" style="padding:0 8px">Aucune partie analysée pour l'instant. Les prochaines le seront toutes seules, 5 minutes après la fin.</p>`;
-  $("#liste").querySelectorAll(".partie").forEach(b => b.onclick = () => { location.hash = b.dataset.id; });
-  if (!location.hash && p.length) location.hash = p[0].match; else if (!p.length) $("#rapport").innerHTML = `<div class="vide">Joue une partie, ou clique sur « Analyser ma dernière partie ».</div>`;
+const MODES = { competitive: "Classée", unrated: "Non classée", swiftplay: "Swiftplay", deathmatch: "Deathmatch", teamdeathmatch: "Team Deathmatch",
+  spikerush: "Spike Rush", premier: "Premier", escalation: "Escalade", replication: "Réplication", custom: "Personnalisée", customgame: "Personnalisée" };
+const ANALYSABLES = new Set(["competitive", "unrated", "premier", "swiftplay"]);
+const RANGS = ["Non classé", "", ""].concat(...["Fer", "Bronze", "Argent", "Or", "Platine", "Diamant", "Ascendant", "Immortel"].map(r => [1, 2, 3].map(i => `${r} ${i}`)), ["Radiant"]);
+const nomMode = m => MODES[m] || m;
+const RANG_FR = { Iron: "Fer", Silver: "Argent", Gold: "Or", Platinum: "Platine", Diamond: "Diamant", Immortal: "Immortel", Unranked: "Non classé", Unrated: "Non classé" };
+const rangFr = r => String(r || "").replace(/\b(Iron|Silver|Gold|Platinum|Diamond|Immortal|Unranked|Unrated)\b/, m => RANG_FR[m]);
+const nb = (x, suf = "") => x == null ? "–" : x.toLocaleString("fr-CH") + suf;
+const jourCourt = s => new Date(s * 1000).toLocaleDateString("fr-CH", { day: "numeric", month: "short", year: "2-digit" });
+const F = Object.assign({ periode: "30j", mode: "", agent: "", carte: "" }, JSON.parse(localStorage.getItem("coach-filtres") || "{}"));
+const qs = () => new URLSearchParams(F).toString();
+let CHOIX = null, vue = "stats";
+
+function barreFiltres() {
+  const per = [["7j", "7 jours"], ["30j", "30 jours"], ["90j", "90 jours"], ["acte", "Acte en cours"], ["tout", "Tout"]];
+  const sel = (cle, vide, liste, nom = x => x) => `<select class="choix" data-f="${cle}" aria-label="${vide}"><option value="">${vide}</option>
+    ${liste.map(x => `<option value="${esc(x)}" ${F[cle] === x ? "selected" : ""}>${esc(nom(x))}</option>`).join("")}</select>`;
+  return `<div class="filtres"><div class="seg" role="group" aria-label="Période">${per.map(([v, t]) => `<button data-per="${v}" aria-pressed="${F.periode === v}">${t}</button>`).join("")}</div>
+    ${sel("mode", "Tous les modes", CHOIX?.modes || [], nomMode)}${sel("agent", "Tous les agents", CHOIX?.agents || [])}${sel("carte", "Toutes les cartes", CHOIX?.cartes || [])}</div>`;
+}
+function brancherFiltres() {
+  const change = () => { localStorage.setItem("coach-filtres", JSON.stringify(F)); route(); };
+  document.querySelectorAll("[data-per]").forEach(b => b.onclick = () => { F.periode = b.dataset.per; change(); });
+  document.querySelectorAll("select[data-f]").forEach(s => s.onchange = () => { F[s.dataset.f] = s.value; change(); });
+}
+
+// Tableau triable : clique sur un titre de colonne
+const TRI = {};
+function tableau(id, lignes, cols) {
+  const t = TRI[id] || { cle: cols[1][0], sens: -1 };
+  const tri = [...lignes].sort((a, b) => ((a[t.cle] ?? -1e9) > (b[t.cle] ?? -1e9) ? 1 : (a[t.cle] ?? -1e9) < (b[t.cle] ?? -1e9) ? -1 : 0) * t.sens);
+  return `<table data-t="${id}"><thead><tr>${cols.map(([c, titre], i) => `<th class="${i ? "num" : ""}" ${t.cle === c ? `aria-sort="${t.sens > 0 ? "ascending" : "descending"}"` : ""}><button data-c="${c}">${titre}${t.cle === c ? (t.sens > 0 ? " ↑" : " ↓") : ""}</button></th>`).join("")}</tr></thead>
+    <tbody>${tri.map(l => `<tr>${cols.map(([c, , f], i) => `<td class="${i ? "num" : ""}">${f ? f(l[c], l) : esc(l[c])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+function brancherTris(redessiner) {
+  document.querySelectorAll("table[data-t] th button").forEach(b => b.onclick = () => {
+    const id = b.closest("table").dataset.t, t = TRI[id] || {};
+    TRI[id] = { cle: b.dataset.c, sens: t.cle === b.dataset.c ? -t.sens : -1 };
+    redessiner();
+  });
+}
+
+// Courbe d'évolution : une mesure, un axe, survol avec repère et bulle
+const MESURES = { kd: ["K/D", ""], hs: ["Headshots", " %"], adr: ["Dégâts / round", ""], pct_victoires: ["Victoires", " %"], acs: ["ACS", ""], kda: ["KDA", ""] };
+function courbe(points, cle, pas) {
+  const pts = points.filter(p => p[cle] != null);
+  if (pts.length < 2) return `<p class="sous">Pas assez de ${pas}s joués sur cette période pour une courbe.</p>`;
+  const L = 720, H = 220, g = 40, d = 12, h = 16, b = 28;
+  const max = Math.max(...pts.map(p => p[cle])) * 1.1 || 1;
+  const x = i => g + (L - g - d) * i / (pts.length - 1), y = v => h + (H - h - b) * (1 - v / max);
+  const ticks = [0, max / 2, max].map(v => Math.round(v * 100) / 100);
+  const ligne = pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p[cle]).toFixed(1)}`).join("");
+  const jour = j => new Date(j + "T12:00").toLocaleDateString("fr-CH", { day: "numeric", month: "short" });
+  return `<div class="graphique" id="courbe"><svg viewBox="0 0 ${L} ${H}" role="img" aria-label="${MESURES[cle][0]} par ${pas}">
+    ${ticks.map(v => `<line x1="${g}" x2="${L - d}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" /><text x="${g - 8}" y="${y(v) + 4}" text-anchor="end" fill="var(--dim)" font-size="11">${nb(v)}</text>`).join("")}
+    <text x="${g}" y="${H - 8}" fill="var(--dim)" font-size="11">${jour(pts[0].jour)}</text><text x="${L - d}" y="${H - 8}" text-anchor="end" fill="var(--dim)" font-size="11">${jour(pts.at(-1).jour)}</text>
+    <line id="repere" y1="${h}" y2="${H - b}" stroke="var(--line2)" visibility="hidden"/>
+    <path d="${ligne}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${pts.length <= 40 ? pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p[cle])}" r="4" fill="var(--accent)" stroke="var(--card)" stroke-width="2"/>`).join("") : ""}
+    ${pts.map((p, i) => `<rect data-i="${i}" x="${x(i) - (L - g - d) / (pts.length - 1) / 2}" y="0" width="${(L - g - d) / (pts.length - 1)}" height="${H}" fill="transparent"/>`).join("")}
+  </svg><div class="bulle" hidden></div></div>`;
+  // (le survol est branché par brancherCourbe)
+}
+function brancherCourbe(points, cle, pas) {
+  const el = $("#courbe"); if (!el) return;
+  const pts = points.filter(p => p[cle] != null), svg = el.querySelector("svg"), bulle = el.querySelector(".bulle"), rep = el.querySelector("#repere");
+  el.querySelectorAll("rect[data-i]").forEach(r => {
+    r.onmouseenter = () => {
+      const p = pts[+r.dataset.i], cx = +r.getAttribute("x") + +r.getAttribute("width") / 2, k = svg.clientWidth / 720;
+      rep.setAttribute("x1", cx); rep.setAttribute("x2", cx); rep.setAttribute("visibility", "visible");
+      const cy = svg.querySelectorAll("circle")[+r.dataset.i]?.getAttribute("cy") ?? 40;
+      bulle.hidden = false; bulle.style.left = cx * k + "px"; bulle.style.top = cy * k + "px";
+      bulle.innerHTML = `<b>${nb(p[cle], MESURES[cle][1])}</b>${pas === "semaine" ? "semaine du " : ""}${new Date(p.jour + "T12:00").toLocaleDateString("fr-CH", { weekday: pas === "jour" ? "short" : undefined, day: "numeric", month: "short" })} · ${p.parties} partie${p.parties > 1 ? "s" : ""}`;
+    };
+  });
+  svg.onmouseleave = () => { bulle.hidden = true; rep.setAttribute("visibility", "hidden"); };
+}
+
+let mesure = "kd";
+async function vueStats() {
+  const s = await api("/api/stats?" + qs());
+  CHOIX = s.choix;
+  const t = s.total, cur = s.rang?.current || {}, pic = s.rang?.peak || {};
+  const tirs = [["Tête", t.hs, "var(--accent)"], ["Corps", t.corps, "var(--dim)"], ["Jambes", t.jambes, "var(--raised)"]];
+  const rec = (r, quoi) => r ? `<a href="#parties" style="text-decoration:none"><b style="font-weight:500">${quoi}</b></a><span class="sous" style="margin:0"> · ${esc(r.carte)}, ${esc(r.agent)}, ${jourCourt(r.debut)}</span>` : "–";
+  const colsGroupe = premier => [["nom", premier, v => esc(premier === "Mode" ? nomMode(v) : v)], ["parties", "Parties", v => nb(v)], ["pct_victoires", "Victoires", v => nb(v, " %")],
+    ["kd", "K/D", v => nb(v)], ["kda", "KDA", v => nb(v)], ["hs", "HS", v => nb(v, " %")], ["adr", "Dégâts/round", v => nb(v)], ["acs", "ACS", v => nb(v)]];
+  $("#rapport").innerHTML = `
+    <div class="ligne" style="justify-content:space-between;align-items:flex-end">
+      <div><h1>Tes statistiques</h1><p class="sous">${s.maj ? `Mis à jour le ${date(s.maj)}` : "Historique pas encore chargé"}${s.en_cours ? " · chargement en cours…" : ""}</p></div>
+      <div class="ligne"><button class="btn" id="maj">Mettre à jour</button>${s.complet ? "" : `<button class="btn" id="tout">Charger tout l'historique</button>`}</div>
+    </div>
+    ${s.rang ? `<div class="grille"><div class="kpis">
+      <div class="kpi"><small>Rang actuel</small><b>${esc(rangFr(cur.tier?.name) || "?")}</b><small>${nb(cur.rr)} RR</small></div>
+      <div class="kpi"><small>Meilleur rang</small><b>${esc(rangFr(pic.tier?.name) || "–")}</b><small>${esc(pic.season?.short || "")}</small></div></div></div>` : ""}
+    ${barreFiltres()}
+    ${t.parties ? `
+    <div class="grille"><div class="kpis">
+      <div class="kpi"><small>Parties</small><b>${nb(t.parties)}</b><small>${t.victoires} V · ${t.defaites} D</small></div>
+      <div class="kpi"><small>Victoires</small><b>${nb(t.pct_victoires, " %")}</b></div>
+      <div class="kpi"><small>K/D</small><b>${nb(t.kd)}</b></div>
+      <div class="kpi"><small>KDA</small><b>${nb(t.kda)}</b></div>
+      <div class="kpi"><small>Headshots</small><b>${nb(t.hs, " %")}</b></div>
+      <div class="kpi"><small>Dégâts / round</small><b>${nb(t.adr)}</b></div>
+      <div class="kpi"><small>ACS</small><b>${nb(t.acs)}</b></div>
+      <div class="kpi"><small>Écart de dégâts / round</small><b class="${t.dd > 0 ? "v" : t.dd < 0 ? "d" : ""}">${t.dd > 0 ? "+" : ""}${nb(t.dd)}</b></div>
+      <div class="kpi"><small>Kills</small><b>${nb(t.kills)}</b><small>${nb(t.kills_partie)} par partie</small></div>
+      <div class="kpi"><small>Morts</small><b>${nb(t.morts)}</b></div>
+      <div class="kpi"><small>Assists</small><b>${nb(t.assists)}</b></div>
+    </div></div>
+    <div class="grille deux">
+      <div class="carte"><h2>Où tu touches</h2>
+        <div class="precision" role="img" aria-label="Tête ${nb(t.hs)} %, corps ${nb(t.corps)} %, jambes ${nb(t.jambes)} %">${tirs.map(([, v, c]) => `<div style="flex:${v || 0};background:${c}"></div>`).join("")}</div>
+        <p class="legende">${tirs.map(([n, v, c]) => `<span style="color:${c === "var(--raised)" ? "var(--dim)" : c}">●</span> ${n} ${nb(v, " %")}`).join(" · ")}</p></div>
+      <div class="carte"><h2>Tes records</h2><table><tbody>
+        <tr><td>Kills</td><td>${rec(s.records.kills, s.records.kills && s.records.kills.k + " kills")}</td></tr>
+        <tr><td>ACS</td><td>${rec(s.records.acs, s.records.acs && Math.round(s.records.acs.points / (s.records.acs.rounds || 1)) + " ACS")}</td></tr>
+        <tr><td>Dégâts</td><td>${rec(s.records.degats, s.records.degats && nb(s.records.degats.degats) + " dégâts")}</td></tr></tbody></table></div>
+    </div>
+    <div class="carte grille"><div class="ligne" style="justify-content:space-between"><h2 style="margin:0">Évolution par ${s.pas}</h2>
+      <div class="seg" role="group" aria-label="Mesure">${Object.entries(MESURES).map(([k, [n]]) => `<button data-m="${k}" aria-pressed="${mesure === k}">${n}</button>`).join("")}</div></div>
+      <div style="margin-top:12px">${courbe(s.evolution, mesure, s.pas)}</div></div>
+    <div class="carte grille"><h2>Par agent</h2><div style="overflow-x:auto">${tableau("agent", s.par_agent, colsGroupe("Agent"))}</div></div>
+    <div class="carte grille"><h2>Par carte</h2><div style="overflow-x:auto">${tableau("carte", s.par_carte, colsGroupe("Carte"))}</div></div>
+    <div class="carte grille"><h2>Par mode</h2><div style="overflow-x:auto">${tableau("mode", s.par_mode, colsGroupe("Mode"))}</div></div>`
+    : `<div class="vide">${s.maj ? "Aucune partie sur cette période avec ces filtres." : "Ton historique arrive : la première fois, le coach remonte toutes tes parties (quelques minutes)."}</div>`}`;
+  brancherFiltres(); brancherTris(vueStats); brancherCourbe(s.evolution, mesure, s.pas);
+  document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { mesure = b.dataset.m; vueStats(); });
+  synchro(s);
+}
+function synchro(s) {
+  const lancer = async tout => { try { await api("/api/synchroniser" + (tout ? "?tout=true" : ""), { method: "POST" }); } catch (e) { return alert(e.message); } setTimeout(route, 3000); };
+  if ($("#maj")) $("#maj").onclick = () => lancer(false);
+  if ($("#tout")) $("#tout").onclick = () => lancer(true);
+  if (s.en_cours) setTimeout(() => vue === "stats" && route(), 5000);
+}
+
+let combien = 50;
+async function vueParties() {
+  if (!CHOIX) CHOIX = (await api("/api/stats?" + qs())).choix;
+  const l = await api("/api/historique?" + qs());
+  const res = p => p.victoire == null ? `<span class="sous" style="margin:0">${p.score ? p.score.join("-") : "–"}</span>`
+    : `<span class="${p.victoire ? "v" : "d"}">${p.victoire ? "V" : "D"} ${p.score.join("-")}</span>`;
+  const tirs = p => p.tete + p.corps + p.jambes;
+  $("#rapport").innerHTML = `<h1>Tes parties</h1><p class="sous">${nb(l.length)} partie${l.length > 1 ? "s" : ""} · clique sur Analyser pour le rapport complet d'une ancienne partie</p>
+    ${barreFiltres()}
+    <div class="carte grille"><div style="overflow-x:auto"><table>
+      <thead><tr><th>Date</th><th>Mode</th><th>Carte · agent</th><th>Résultat</th><th class="num">K/D/A</th><th class="num">K/D</th><th class="num">HS</th><th class="num">Dégâts/round</th><th class="num">ACS</th><th>Rang</th><th></th></tr></thead>
+      <tbody>${l.slice(0, combien).map(p => `<tr><td>${jourCourt(p.debut)}</td><td>${esc(nomMode(p.mode))}</td><td>${esc(p.carte)} · ${esc(p.agent)}</td><td>${res(p)}</td>
+        <td class="num">${p.k}/${p.d}/${p.a}</td><td class="num">${nb(Math.round(100 * p.k / Math.max(1, p.d)) / 100)}</td>
+        <td class="num">${tirs(p) ? Math.round(100 * p.tete / tirs(p)) + " %" : "–"}</td><td class="num">${p.rounds ? Math.round(p.degats / p.rounds) : "–"}</td>
+        <td class="num">${p.rounds ? Math.round(p.points / p.rounds) : "–"}</td><td>${p.mode === "competitive" ? esc(RANGS[p.rang] || "") : ""}</td>
+        <td>${p.analysee ? `<a href="#${p.id}">Rapport</a>` : ANALYSABLES.has(p.mode) ? `<button class="lien-btn" data-a="${p.id}">Analyser</button>` : ""}</td></tr>`).join("")}</tbody>
+    </table></div>${l.length > combien ? `<div class="ligne" style="justify-content:center;margin-top:12px"><button class="btn" id="plus">Voir plus</button></div>` : ""}
+    ${l.length ? "" : `<div class="vide">Aucune partie avec ces filtres.</div>`}</div>`;
+  brancherFiltres();
+  if ($("#plus")) $("#plus").onclick = () => { combien += 100; vueParties(); };
+  document.querySelectorAll("[data-a]").forEach(b => b.onclick = async () => {
+    b.disabled = true; b.textContent = "Analyse… (1 min)";
+    try { const r = await api("/api/valorant/analyser/" + b.dataset.a, { method: "POST" }); location.hash = r.match; }
+    catch (e) { b.textContent = "Analyser"; b.disabled = false; alert(e.message); }
+  });
+}
+
+let genre = "";
+async function vueClips() {
+  const c = await api("/api/clips");
+  const l = c.filter(x => !genre || x.genre === genre);
+  const nbH = c.filter(x => x.genre === "highlight").length, nbM = c.length - nbH;
+  $("#rapport").innerHTML = `<h1>Clips</h1><p class="sous">Tes highlights (3K, 4K, ACE, clutch) et les secondes avant tes morts, de toutes les parties analysées.
+    Pour avoir la vidéo, envoie l'enregistrement de la partie dans son rapport.</p>
+    <div class="filtres"><div class="seg" role="group" aria-label="Type de clip">${[["", `Tout (${c.length})`], ["highlight", `Highlights (${nbH})`], ["mort", `Morts (${nbM})`]]
+      .map(([v, t]) => `<button data-g="${v}" aria-pressed="${genre === v}">${t}</button>`).join("")}</div></div>
+    <div class="clips">${l.map(x => `<div class="clip">
+      ${x.clip ? `<video src="/valorant/fichiers/${x.match}/${x.clip}" controls preload="metadata" playsinline></video>` : `<a class="sans" href="#${x.match}">Pas encore de vidéo : envoie l'enregistrement dans le rapport</a>`}
+      <div class="txt"><b>${esc(x.titre)}</b> <span class="sous">· round ${x.round}${x.lieu ? " · " + esc(x.lieu) : ""}</span>
+      <p>${esc(x.carte)} · ${esc(x.agent)} · ${jourCourt(x.debut)} · <a href="#${x.match}">rapport</a></p>${x.commentaire ? `<p>${esc(x.commentaire)}</p>` : ""}</div></div>`).join("")}</div>
+    ${l.length ? "" : `<div class="vide">Aucun clip pour l'instant. Analyse des parties, puis envoie leur vidéo.</div>`}`;
+  document.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { genre = b.dataset.g; vueClips(); });
+}
+
+function route() {
+  const h = location.hash.slice(1);
+  vue = /^[0-9a-f-]{36}$/.test(h) ? "rapport" : ["parties", "clips"].includes(h) ? h : "stats";
+  document.querySelectorAll("#onglets a").forEach(a => a.dataset.vue === vue ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  if (vue !== "rapport") clearTimeout(minuteur);
+  window.scrollTo(0, 0);
+  const v = { stats: vueStats, parties: vueParties, clips: vueClips, rapport: () => ouvrir(h) }[vue];
+  v().catch(e => { $("#rapport").innerHTML = `<div class="vide erreur">${esc(e.message)}</div>`; });
 }
 
 function puces(m) {
@@ -127,12 +329,11 @@ function puces(m) {
 async function ouvrir(id) {
   actuelle = id;
   clearTimeout(minuteur);
-  document.querySelectorAll(".partie").forEach(b => b.setAttribute("aria-current", b.dataset.id === id));
   let r; try { r = await api("/api/valorant/parties/" + id); } catch (e) { $("#rapport").innerHTML = `<div class="vide erreur">${esc(e.message)}</div>`; return; }
   const a = r.analyse, n = a.morts.length;
   $("#rapport").innerHTML = `
     <div class="ligne" style="justify-content:space-between;align-items:flex-end">
-      <div><h1>${esc(a.carte)} · ${esc(a.agent)}</h1><p class="sous">${esc(a.mode)} · ${esc(a.rang || "")} · ${date(a.debut)}</p></div>
+      <div><a href="#parties" class="sous" style="text-decoration:none;font-size:13px">← Tes parties</a><h1 style="margin-top:8px">${esc(a.carte)} · ${esc(a.agent)}</h1><p class="sous">${esc(a.mode)} · ${esc(a.rang || "")} · ${date(a.debut)}</p></div>
       <div class="score ${a.victoire ? "v" : "d"}">${a.score.join(" – ")}</div>
     </div>
     <div class="grille"><div class="kpis">
@@ -156,6 +357,8 @@ async function ouvrir(id) {
       <p class="legende">Lettre = ton achat : P pistolet, E éco, D achat partiel, C achat complet · point rouge = tu es mort ce round · survole un round pour le détail.
       Rounds gagnés selon ton achat : ${Object.entries(a.achats).map(([k, v]) => `${k} ${v[1]}/${v[0]}`).join(" · ")}</p>
     </div>
+    ${(a.highlights || []).length ? `<div class="carte grille"><h2>Tes moments forts</h2><p class="texte">${a.highlights.map(h => `Round ${h.round} : ${esc(h.type)}`).join(" · ")}</p>
+      <p class="legende">Envoie la vidéo de la partie pour en avoir les clips (onglet Clips).</p></div>` : ""}
     <div class="carte grille"><h2>Tes morts</h2><div style="overflow-x:auto"><table class="morts">
       <thead><tr><th>Round</th><th>Endroit · temps</th><th>Côté · achat</th><th>Tué par</th><th></th></tr></thead>
       <tbody>${a.morts.map(m => `<tr><td>${m.round}</td><td><b style="font-weight:500">${esc(m.lieu)}</b> · ${Math.round(m.temps)} s</td><td>${esc(m.cote)} · ${esc(m.achat)}</td><td>${esc(m.tueur)} <span class="sous">(${esc(m.arme)})</span></td><td>${puces(m)}</td></tr>`).join("")}</tbody>
@@ -175,6 +378,8 @@ function video(r) {
     const fini = v.etat === "terminé" || v.etat.startsWith("erreur") || v.etat.startsWith("aucune");
     el.innerHTML = `<div class="ligne" style="justify-content:space-between"><h2 style="margin:0">Analyse de la vidéo</h2><span class="puce ${fini ? (v.etat === "terminé" ? "verte" : "rouge") : "ambre"}">${esc(v.etat)}</span></div>
       ${v.bilan ? `<p class="texte" style="margin-top:12px">${esc(v.bilan)}</p>` : ""}
+      ${(v.highlights || []).some(h => h.clip) ? `<h2 style="margin-top:16px">Tes moments forts</h2><div class="morts-video">${v.highlights.filter(h => h.clip).map(h => `<div><video src="/valorant/fichiers/${id}/${h.clip}" controls preload="metadata" playsinline></video>
+        <p><b>Round ${h.round}</b> · ${esc(h.type)}</p></div>`).join("")}</div><h2 style="margin-top:16px">Avant tes morts</h2>` : ""}
       <div class="morts-video">${v.morts.filter(m => m.clip).map(m => `<div><video src="/valorant/fichiers/${id}/${m.clip}" controls preload="metadata" playsinline></video>
         <p><b>Round ${m.round}</b> · ${esc(m.lieu)}${m.commentaire ? " — " + esc(m.commentaire) : ""}</p></div>`).join("")}</div>
       <details style="margin-top:14px"><summary class="sous" style="cursor:pointer">Les clips ne montrent pas ta mort ? Régler le décalage</summary>
@@ -221,12 +426,12 @@ api("/api/reglages").then(r => { if (!r.riot_id || !r.cle) ouvrirReglages(); }).
 
 $("#analyser").onclick = async () => {
   $("#analyser").disabled = true; $("#msg").textContent = "Analyse en cours (environ 1 minute)…";
-  try { const r = await api("/api/valorant/analyser", { method: "POST" }); $("#msg").textContent = "Rapport prêt, envoyé aussi sur ton téléphone"; await liste(); location.hash = r.match; ouvrir(r.match); }
+  try { const r = await api("/api/valorant/analyser", { method: "POST" }); $("#msg").textContent = "Rapport prêt, envoyé aussi sur ton téléphone"; location.hash = r.match; }
   catch (e) { $("#msg").textContent = e.message; }
   $("#analyser").disabled = false;
 };
-window.addEventListener("hashchange", () => location.hash && ouvrir(location.hash.slice(1)));
-liste().then(() => location.hash && ouvrir(location.hash.slice(1)));
+window.addEventListener("hashchange", route);
+route();
 </script>
 </body>
 </html>

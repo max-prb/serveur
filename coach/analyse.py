@@ -53,7 +53,10 @@ def analyser(match, puuid, callouts=()):
     nb_rounds = len(match["rounds"])
     teams = match["teams"]
     nous, eux = teams[equipe.lower()], teams["blue" if equipe.lower() == "red" else "red"]
-    rounds, morts, kills = [], [], []
+    taille = {}
+    for p in joueurs:
+        taille[p["team"]] = taille.get(p["team"], 0) + 1
+    rounds, morts, kills, highlights = [], [], [], []
     for n, r in enumerate(match["rounds"]):
         stats = r["player_stats"]
         evenements = sorted((k for s in stats for k in s["kill_events"]), key=lambda k: k["kill_time_in_round"])
@@ -70,7 +73,8 @@ def analyser(match, puuid, callouts=()):
         for i, k in enumerate(evenements):
             if k.get("killer_puuid") == puuid and k["victim_puuid"] != puuid:
                 info["kills"] += 1
-                kills.append({"round": n + 1, "temps": k["kill_time_in_round"] / 1000, "victime": k["victim_display_name"],
+                kills.append({"round": n + 1, "temps": k["kill_time_in_round"] / 1000, "temps_match": k["kill_time_in_match"] / 1000,
+                              "victime": k["victim_display_name"],
                               "arme": k.get("damage_weapon_name") or "?", "loc": k["victim_death_location"],
                               "lieu": lieu(k["victim_death_location"], callouts), "premier_sang": i == 0})
             if k["victim_puuid"] == puuid:
@@ -87,6 +91,9 @@ def analyser(match, puuid, callouts=()):
                 info["mort"] = mort
                 morts.append(mort)
         rounds.append(info)
+        h = moment_fort(evenements, puuid, equipe, taille, info)
+        if h:
+            highlights.append(h)
 
     def compte(liste, cle):
         out = {}
@@ -114,7 +121,32 @@ def analyser(match, puuid, callouts=()):
         "morts_par_lieu": compte(morts, "lieu"), "kills_par_lieu": compte(kills, "lieu"), "kills_par_arme": compte(kills, "arme"),
         "morts_par_cote": compte(morts, "cote"), "achats": par_achat, "desynchro": desynchro, "argent_garde": argent_garde,
         "depense_moyenne": round(moi["economy"]["spent"]["average"]), "rounds": rounds, "morts": morts, "kills": kills,
+        "highlights": highlights,
     }
+
+
+MULTI = {3: "3K", 4: "4K", 5: "ACE"}
+
+
+def moment_fort(evenements, puuid, equipe, taille, info):
+    """Round à montrer : 3 kills ou plus (3K, 4K, ACE), ou clutch (dernier en vie de ton équipe, et le round est gagné)."""
+    vivants = {e: taille.get(e, 5) for e in taille}
+    clutch = None
+    for k in evenements:
+        vivants[k["victim_team"]] = vivants.get(k["victim_team"], 5) - 1
+        if k["victim_puuid"] == puuid:
+            clutch = None
+            break
+        if clutch is None and k["victim_team"] == equipe and vivants[equipe] == 1:  # il ne reste que toi
+            ennemis = sum(v for e, v in vivants.items() if e != equipe)
+            clutch = ennemis if ennemis > 0 else None
+    noms = [MULTI[min(info["kills"], 5)]] if info["kills"] >= 3 else []
+    if clutch and info["gagne"] and not info["mort"]:
+        noms.append(f"Clutch 1v{clutch}")
+    mes_kills = [k["kill_time_in_match"] / 1000 for k in evenements if k.get("killer_puuid") == puuid and k["victim_puuid"] != puuid]
+    if not noms or not mes_kills:
+        return None
+    return {"round": info["n"], "type": " · ".join(noms), "kills": info["kills"], "debut": min(mes_kills), "fin": max(mes_kills)}
 
 
 def resume_texte(a):

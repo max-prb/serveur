@@ -68,6 +68,20 @@ def test_analyse_d_une_partie():
     assert "Round 3" in texte and "isolé" in texte and "3000+ crédits" in texte
 
 
+def test_highlights():
+    """Ton coéquipier meurt, tu restes seul contre 3 et tu les tues tous : 3K et clutch 1v3."""
+    joueurs = [joueur(MOI, "Red"), joueur(AMI, "Red")] + [joueur(e, "Blue") for e in ("e1", "e2", "e3")]
+    evts = [kill(10000, "e1", "Blue", AMI, "Red", {"x": 0, "y": 0}), kill(15000, MOI, "Red", "e1", "Blue", {"x": 0, "y": 0}),
+            kill(18000, MOI, "Red", "e2", "Blue", {"x": 0, "y": 0}), kill(20000, MOI, "Red", "e3", "Blue", {"x": 0, "y": 0})]
+    m = match()
+    m["players"]["all_players"] = joueurs
+    m["rounds"] = [{"winning_team": "Red", "end_type": "Eliminated", "player_stats": [
+        stats(MOI, "Red", 4500, evts[1:]), stats("e1", "Blue", 4000, evts[:1]), stats(AMI, "Red", 4500)]}]
+    h = cv.analyser(m, MOI, CALLOUTS)["highlights"]
+    assert h == [{"round": 1, "type": "3K · Clutch 1v3", "kills": 3, "debut": 115.0, "fin": 120.0}]
+    assert cv.analyser(match(), MOI, CALLOUTS)["highlights"] == []  # rien de spécial dans la partie de base
+
+
 def test_cotes_et_prolongation():
     assert cv.cote("Red", 0) == "attaque" and cv.cote("Red", 12) == "défense" and cv.cote("Blue", 12) == "attaque"
     assert cv.cote("Red", 24) != cv.cote("Red", 25)

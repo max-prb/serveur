@@ -3,6 +3,7 @@ avec le modèle d'Ollama, l'envoie sur le téléphone (ntfy), et commente la vid
 Analyse APRÈS la partie uniquement : aucune aide pendant le jeu (règles de Riot).
 Même mot de passe que le tableau de bord. Lancer : python serveur.py (port 8002)."""
 import base64
+import datetime
 import hmac
 import io
 import json
@@ -70,7 +71,10 @@ def henrik(chemin, **params):
     cle = cle_henrik()
     if not cle:
         raise RuntimeError("Clé HenrikDev manquante : bouton Réglages du coach.")
-    r = httpx.get(f"https://api.henrikdev.xyz/valorant/{chemin}", params=params, headers={"Authorization": cle}, timeout=20)
+    try:
+        r = httpx.get(f"https://api.henrikdev.xyz/valorant/{chemin}", params=params, headers={"Authorization": cle}, timeout=20)
+    except httpx.HTTPError as e:
+        raise RuntimeError(f"HenrikDev injoignable : {e}")
     if r.status_code != 200:
         raise RuntimeError(f"HenrikDev a refusé ({r.status_code}) : {r.text[:200]}")
     return r.json()["data"]
@@ -121,6 +125,127 @@ def stats(nombre=10):
     rang = henrik(f"v3/mmr/{region}/pc/{q(nom)}/{q(tag)}")
     matchs = henrik(f"v1/stored-matches/{base}", mode="competitive", size=n) or henrik(f"v1/stored-matches/{base}", size=n)
     return resume_stats(rang, matchs)
+
+
+# ---------- Historique de toutes tes parties, comme un tracker ----------
+RANGS = ["Non classé", "", ""] + [f"{r} {i}" for r in ("Fer", "Bronze", "Argent", "Or", "Platine", "Diamant", "Ascendant", "Immortel")
+                                  for i in (1, 2, 3)] + ["Radiant"]
+VERROU_HISTO = threading.Lock()
+PAGE = 25
+
+
+def mode_normal(mode):
+    return re.sub(r"[^a-z]", "", (mode or "").lower())  # « Team Deathmatch » → teamdeathmatch
+
+
+def resume_partie(m):
+    """Une partie de l'historique HenrikDev (stored-matches) en une ligne compacte."""
+    s, meta = m["stats"], m["meta"]
+    equipe = (s.get("team") or "").lower()
+    teams = m.get("teams") or {}
+    nous = teams.get(equipe)
+    eux = sum(v or 0 for k, v in teams.items() if k != equipe) if nous is not None else None
+    debut = datetime.datetime.fromisoformat(meta["started_at"].replace("Z", "+00:00")).timestamp()
+    return {"id": meta["id"], "debut": debut, "mode": mode_normal(meta.get("mode")), "carte": meta["map"]["name"],
+            "agent": s["character"]["name"], "acte": (meta.get("season") or {}).get("short") or "", "rang": s.get("tier") or 0,
+            "victoire": None if nous is None or nous == eux else nous > eux, "score": [nous, eux] if nous is not None else None,
+            "rounds": (nous + eux) or None if nous is not None else None, "k": s["kills"], "d": s["deaths"], "a": s["assists"],
+            "tete": s["shots"]["head"], "corps": s["shots"]["body"], "jambes": s["shots"]["leg"],
+            "degats": s["damage"]["made"], "recus": s["damage"].get("received") or 0, "points": s.get("score") or 0}
+
+
+def historique():
+    f = DONNEES / "historique.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"parties": {}, "rang": None, "maj": 0, "complet": False}
+
+
+def synchroniser(tout=False):
+    """Récupère tes parties chez HenrikDev. Sans `tout` : seulement les nouvelles (1 ou 2 requêtes).
+    Avec : remonte tout ton historique, page par page (30 requêtes par minute au plus avec une clé de base)."""
+    with VERROU_HISTO:
+        region, nom, tag = riot()
+        q = urllib.parse.quote
+        h = historique()
+        page = 1
+        while True:
+            try:
+                lot = henrik(f"v1/stored-matches/{region}/{q(nom)}/{q(tag)}", page=page, size=PAGE) or []
+            except RuntimeError:
+                if page == 1:
+                    raise
+                break
+            nouvelles = 0
+            for m in lot:
+                try:
+                    r = resume_partie(m)
+                except (KeyError, TypeError, ValueError):
+                    continue  # partie incomplète chez HenrikDev
+                nouvelles += r["id"] not in h["parties"]
+                h["parties"][r["id"]] = r
+            if len(lot) < PAGE or (not tout and nouvelles < len(lot)):
+                h["complet"] = h["complet"] or tout or len(lot) < PAGE
+                break
+            page += 1
+            time.sleep(2.5)
+        try:
+            h["rang"] = henrik(f"v3/mmr/{region}/pc/{q(nom)}/{q(tag)}")
+        except RuntimeError as e:
+            logging.warning("Rang indisponible : %s", e)
+        h["maj"] = time.time()
+        DONNEES.mkdir(parents=True, exist_ok=True)
+        tmp = DONNEES / "historique.json.tmp"
+        tmp.write_text(json.dumps(h, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(DONNEES / "historique.json")
+        return h
+
+
+def filtrer(parties, periode="30j", mode="", agent="", carte="", maintenant=None):
+    parties = sorted(parties, key=lambda p: -p["debut"])
+    jours = {"7j": 7, "30j": 30, "90j": 90}.get(periode)
+    acte = parties[0]["acte"] if periode == "acte" and parties else None
+    maintenant = maintenant or time.time()
+    return [p for p in parties if (not jours or p["debut"] >= maintenant - jours * 86400) and (acte is None or p["acte"] == acte)
+            and (not mode or p["mode"] == mode) and (not agent or p["agent"] == agent) and (not carte or p["carte"] == carte)]
+
+
+def agreger(liste):
+    """Les chiffres d'un tracker pour un groupe de parties."""
+    pct = lambda a, b: round(100 * a / b, 1) if b else None
+    somme = lambda cle, l=liste: sum(p[cle] for p in l)
+    v, d = sum(p["victoire"] is True for p in liste), sum(p["victoire"] is False for p in liste)
+    tirs = somme("tete") + somme("corps") + somme("jambes")
+    avec_rounds = [p for p in liste if p["rounds"]]  # pas le deathmatch : pas de rounds
+    rounds = somme("rounds", avec_rounds)
+    k, m, a = somme("k"), somme("d"), somme("a")
+    return {"parties": len(liste), "victoires": v, "defaites": d, "pct_victoires": pct(v, v + d), "kills": k, "morts": m, "assists": a,
+            "kd": round(k / max(1, m), 2), "kda": round((k + a) / max(1, m), 2), "hs": pct(somme("tete"), tirs),
+            "corps": pct(somme("corps"), tirs), "jambes": pct(somme("jambes"), tirs),
+            "adr": round(somme("degats", avec_rounds) / rounds) if rounds else None,
+            "acs": round(somme("points", avec_rounds) / rounds) if rounds else None,
+            "dd": round((somme("degats", avec_rounds) - somme("recus", avec_rounds)) / rounds) if rounds else None,
+            "kills_partie": round(k / len(liste), 1) if liste else None}
+
+
+def tableau_stats(parties, **filtres):
+    l = filtrer(parties, **filtres)
+
+    def par(cle):
+        groupes = {}
+        for p in l:
+            groupes.setdefault(p[cle], []).append(p)
+        return sorted(({"nom": nom, **agreger(g)} for nom, g in groupes.items()), key=lambda x: -x["parties"])
+
+    # sur une longue période, une partie par jour fait une courbe illisible : on regroupe par semaine (lundi)
+    semaine = filtres.get("periode") in ("90j", "acte", "tout")
+    jours = {}
+    for p in l:
+        t = p["debut"] - (time.localtime(p["debut"]).tm_wday * 86400 if semaine else 0)
+        jours.setdefault(time.strftime("%Y-%m-%d", time.localtime(t)), []).append(p)
+    avec_rounds = [p for p in l if p["rounds"]]  # records sans le deathmatch : pas comparable
+    meilleure = lambda cle: max(avec_rounds, key=lambda p: p[cle] / p["rounds"] if cle == "points" else p[cle], default=None)
+    return {"total": agreger(l), "par_agent": par("agent"), "par_carte": par("carte"), "par_mode": par("mode"),
+            "pas": "semaine" if semaine else "jour", "evolution": [{"jour": j, **agreger(g)} for j, g in sorted(jours.items())],
+            "records": {"kills": meilleure("k"), "acs": meilleure("points"), "degats": meilleure("degats")}}
 
 
 # ---------- Analyse d'une partie ----------
@@ -245,10 +370,12 @@ def derniere_partie():
     return next((m for m in matchs if (m["metadata"].get("mode") or "").lower() in MODES_ANALYSES), None)
 
 
-def analyser_et_notifier(match):
+def analyser_et_notifier(match, prevenir=True):
     with VERROU:
         r = analyser_match(match)
     a = r["analyse"]
+    if not prevenir:
+        return r
     carte = dossier_partie(a["match"]) / "carte.png"
     titre = f"{'Victoire' if a['victoire'] else 'Défaite'} {a['score'][0]}-{a['score'][1]} sur {a['carte']} ({a['agent']})"
     notifier(f"{titre}\n\n{r['texte']}", jpeg_leger(carte.read_bytes()) if carte.exists() else None, lien=lien(a["match"]))
@@ -261,6 +388,8 @@ def surveiller():
     vu = DONNEES / "derniere.txt"
     while True:
         try:
+            if reglages()["riot_id"] and cle_henrik():
+                synchroniser(tout=not historique()["complet"])  # la 1re fois : tout ton historique
             if reglages()["riot_id"] and cle_henrik() and MODELE:
                 m = derniere_partie()
                 if m and (not vu.exists() or vu.read_text().strip() != m["metadata"]["matchid"]):
@@ -317,6 +446,14 @@ def analyse_video(mid, video, nom, fin_ms, decalage=0.0):
                             (d / f"mort-{i}-{j}.jpg").write_bytes(jpg)
                             info["images"].append(f"mort-{i}-{j}.jpg")
                 etat["morts"].append(info)
+            etat["highlights"] = []
+            for i, h in enumerate(a.get("highlights") or []):
+                t = cv.instant({"temps_match": h["fin"]}, a["debut"], debut, decalage)
+                info = {**h, "clip": None}
+                if 2 < t < longueur:
+                    cv.clip(video, t, d / f"highlight-{i}.mp4", avant=min(40, h["fin"] - h["debut"] + 5), apres=3)
+                    info["clip"] = f"highlight-{i}.mp4"
+                etat["highlights"].append(info)
             if not any(x["clip"] for x in etat["morts"]):
                 etat["etat"] = "aucune mort dans la vidéo : vérifie que c'est la bonne partie, ou règle le décalage"
                 return ecrire_rapport(r)
@@ -463,6 +600,68 @@ def analyser():
     return {"match": en_400(analyser_et_notifier, m)["analyse"]["match"]}
 
 
+def filtres(periode="30j", mode="", agent="", carte=""):
+    return {"periode": periode, "mode": mode, "agent": agent, "carte": carte}
+
+
+@app.get("/api/stats")
+def api_stats(periode: str = "30j", mode: str = "", agent: str = "", carte: str = ""):
+    h = historique()
+    parties = list(h["parties"].values())
+    return tableau_stats(parties, **filtres(periode, mode, agent, carte)) | {
+        "rang": h["rang"], "maj": h["maj"], "complet": h["complet"], "en_cours": VERROU_HISTO.locked(),
+        "choix": {"modes": sorted({p["mode"] for p in parties}), "agents": sorted({p["agent"] for p in parties}),
+                  "cartes": sorted({p["carte"] for p in parties})}}
+
+
+@app.get("/api/historique")
+def api_historique(periode: str = "30j", mode: str = "", agent: str = "", carte: str = ""):
+    analysees = {f.parent.name for f in DONNEES.glob("*/rapport.json")} if DONNEES.exists() else set()
+    return [p | {"analysee": p["id"] in analysees} for p in filtrer(historique()["parties"].values(), **filtres(periode, mode, agent, carte))]
+
+
+@app.post("/api/synchroniser")
+def api_synchroniser(tout: bool = False):
+    if VERROU_HISTO.locked():
+        return {"en_cours": True}
+    en_400(riot)
+    threading.Thread(target=lambda: en_fond(synchroniser, tout), daemon=True).start()
+    return {"en_cours": True}
+
+
+def en_fond(fn, *args):
+    try:
+        fn(*args)
+    except Exception as e:
+        logging.warning("Coach Valorant : %s", e)
+
+
+@app.post("/api/valorant/analyser/{mid}")
+def analyser_ancienne(mid: str):
+    """Une ancienne partie de l'historique : rapport complet, sans notification."""
+    dossier_partie(mid)  # refuse un identifiant bizarre
+    m = en_400(henrik, f"v2/match/{mid}")
+    if (m["metadata"].get("mode") or "").lower().replace(" ", "") not in MODES_ANALYSES:
+        raise HTTPException(400, "Seules les parties classées, non classées, Premier et Swiftplay ont un rapport.")
+    return {"match": en_400(analyser_et_notifier, m, False)["analyse"]["match"]}
+
+
+@app.get("/api/clips")
+def api_clips():
+    """Tes highlights (3K, 4K, ACE, clutch) de toutes les parties analysées, et les clips de tes morts."""
+    out = []
+    for f in DONNEES.glob("*/rapport.json") if DONNEES.exists() else []:
+        r = json.loads(f.read_text(encoding="utf-8"))
+        a, v = r["analyse"], r.get("video") or {}
+        partie = {"match": a["match"], "carte": a["carte"], "agent": a["agent"], "debut": a["debut"], "mode": a["mode"]}
+        clips = {h["round"]: h["clip"] for h in v.get("highlights") or []}
+        out += [partie | {"genre": "highlight", "titre": h["type"], "round": h["round"], "clip": clips.get(h["round"])}
+                for h in a.get("highlights") or []]
+        out += [partie | {"genre": "mort", "titre": "Mort", "round": m["round"], "lieu": m["lieu"], "clip": m["clip"],
+                          "commentaire": m.get("commentaire")} for m in v.get("morts") or [] if m.get("clip")]
+    return sorted(out, key=lambda x: (-x["debut"], x["genre"] != "highlight", x["round"]))
+
+
 @app.get("/api/texte/derniere")
 def texte_derniere():
     """Pour Anna : le rapport de la dernière partie, en texte."""
@@ -477,7 +676,7 @@ def texte_stats(nombre: int = 10):
 
 @app.get("/valorant/fichiers/{mid}/{nom}")
 def fichier(mid: str, nom: str):
-    if not re.fullmatch(r"carte\.png|mort-\d+\.mp4|mort-\d+-\d\.jpg", nom) or not (dossier_partie(mid) / nom).exists():
+    if not re.fullmatch(r"carte\.png|(mort|highlight)-\d+\.mp4|mort-\d+-\d\.jpg", nom) or not (dossier_partie(mid) / nom).exists():
         raise HTTPException(404)
     return FileResponse(dossier_partie(mid) / nom)
 

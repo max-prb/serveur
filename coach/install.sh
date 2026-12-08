@@ -18,7 +18,7 @@ command -v ffmpeg >/dev/null || { apt-get update; DEBIAN_FRONTEND=noninteractive
 
 echo "==> Code du coach"
 mkdir -p "$CODE"
-cp "$ICI"/{serveur.py,analyse.py,index.html,requirements.txt} "$CODE/"
+cp "$ICI"/{serveur.py,analyse.py,progres.py,index.html,requirements.txt} "$CODE/"
 chown -R "$USER_NAME:" "$CODE"
 en_user "command -v '$UV' >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh"
 en_user "cd '$CODE' && '$UV' venv --python 3.12 --allow-existing venv && '$UV' pip install --python venv/bin/python -r requirements.txt"
@@ -67,6 +67,12 @@ UNIT
 systemctl daemon-reload
 systemctl enable coach-valorant >/dev/null
 systemctl restart coach-valorant
+sleep 5
+if ! systemctl is-active --quiet coach-valorant; then
+  echo "Le coach ne démarre pas. Voici pourquoi :"
+  journalctl -u coach-valorant -n 20 --no-pager
+  exit 1
+fi
 
 echo
 echo "Coach Valorant prêt : https://$DNS:8444"

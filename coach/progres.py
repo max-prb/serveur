@@ -348,9 +348,8 @@ def prediction(f, ressenti=None, maintenant=None):
     total = sum(poids.values())
     probas = {e: round(100 * poids[e] / total) for e in etats[:2]}
     probas["régression"] = 100 - sum(probas.values())  # le total fait toujours 100
+    # la ligne suit les pourcentages (qui contiennent déjà les courbes semblables et ton ressenti) : jamais l'un dit monter et l'autre descendre
     pente = (probas["progression"] - probas["régression"]) / 100 * 0.5  # crans par partie : +0,5 au mieux
-    if proches:
-        pente = (pente + sum(pts[min(i + HORIZON, len(pts) - 1)]["niveau"] - pts[i]["niveau"] for _, i in proches) / len(proches) / HORIZON) / 2
     depart = pts[-1]["niveau"]
     return {"probas": probas, "plus_probable": max(etats, key=probas.get), "delta": round(pente * HORIZON, 1),
             "suite": [round(depart + pente * t, 2) for t in range(1, HORIZON + 1)], "raisons": raisons}

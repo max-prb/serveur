@@ -86,6 +86,7 @@ def test_phases_de_progression():
     assert sum(p["probas"].values()) == 100 and len(p["suite"]) == 10 and "ressemblent" in p["raisons"][0]
     bas = progres.prediction(r, {"moral": 1}, maintenant=21 * h)
     assert bas["probas"]["régression"] > progres.prediction(r, maintenant=21 * h)["probas"]["régression"] and any("moral est bas" in x for x in bas["raisons"])
+    assert (bas["delta"] < 0) == (bas["probas"]["régression"] > bas["probas"]["progression"])  # la ligne va dans le sens des pourcentages
     assert progres.intensite("stagnation", 5) == "douce" and progres.intensite("progression", 4) == "ambitieuse"
     assert progres.intensite("progression", 1) == "douce"
 

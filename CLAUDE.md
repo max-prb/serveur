@@ -1,0 +1,7 @@
+# Pour une nouvelle session Claude
+
+Ce dépôt est **public** : n'y mettre aucun nom, email, adresse Tailscale, clé ou mot de passe.
+
+Le dossier de passation complet (état du projet, architecture, design, tests, règles, suite) est dans le dépôt privé `max-prb/nova-app`, fichier `PASSATION.md`, branche `claude/laughing-archimedes-squ8sm`. Attache ce dépôt et lis ce fichier avant tout travail.
+
+En bref : `dashboard/` (tableau de bord, `python3 -m pytest -q dashboard/test_server.py`), `apps/` (applis Docker), `nova/` (installation d'Anna). Travailler sur la branche `claude/laughing-archimedes-squ8sm`. Répondre en français simple, avec des commandes prêtes à copier.

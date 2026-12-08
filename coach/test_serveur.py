@@ -158,7 +158,22 @@ def test_progres_analyse_et_cartes(monkeypatch, tmp_path):
     p = client.get("/api/progres").json()
     assert p["objectif"]["cle"] == "premieres_morts" and len(p["suivi"]["parties"]) >= 1 and p["entrainement"]
     assert client.get("/api/progres").json()["objectif"] == p["objectif"]
-    assert p["phases"] is None  # pas d'historique dans ce test : pas de courbe  # garde le même objectif toute la semaine
+    assert p["phases"] is None  # pas d'historique dans ce test : pas de courbe
+
+    # discussion : le ressenti est gardé et part au modèle avec la situation et l'intensité
+    vus = []
+    monkeypatch.setattr(serveur, "MODELE", "qwen")
+    monkeypatch.setattr(serveur, "ollama_texte", lambda modele, messages, longueur: vus.append(messages) or "Courage, une chose simple :")
+    r = client.post("/api/discussion", json={"message": "je stagne, ça m'énerve", "moral": 2}).json()
+    assert r["reponse"].startswith("Courage") and r["intensite"] == "douce"
+    assert "moral 2/5" in vus[0][1]["content"] and "INTENSITÉ : douce" in vus[0][1]["content"] and vus[0][-1]["content"] == "je stagne, ça m'énerve"
+    client.post("/api/discussion", json={"message": "et maintenant ?", "confiance": 4})
+    d = client.get("/api/discussion").json()
+    assert len(d["messages"]) == 4 and d["ressenti"]["moral"] == 2 and d["ressenti"]["confiance"] == 4  # le moral d'avant est gardé
+    assert len(vus[1]) == 5  # consigne, situation, les 2 messages d'avant, le nouveau
+    assert client.post("/api/discussion", json={"message": "x", "moral": 9}).status_code == 422
+    client.delete("/api/discussion")
+    assert client.get("/api/discussion").json()["messages"] == []  # garde le même objectif toute la semaine
     assert client.get("/api/analyse", params={"periode": "7j"}).json()["parties"] == 1
     c = client.get("/api/cartes", params={"periode": "tout"}).json()
     assert c[0]["nom"] == "Ascent" and c[0]["parties"] == 2 and c[0]["total_morts"] == 4

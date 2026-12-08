@@ -18,7 +18,7 @@ from pathlib import Path
 import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 import analyse as cv
 import progres
@@ -746,7 +746,99 @@ def api_progres():
     s = progres.sessions(h["parties"].values())
     return {"objectif": o, "suivi": progres.suivi(o, [a for a in details if a["debut"] >= o["depuis"]]) if o else None,
             "entrainement": progres.entrainement(recents, progres.economie(recents)), "comparaison": progres.comparaison(recents),
-            "base": len(recents), "rr": rr, "phases": progres.phases(h["parties"].values()), "sessions": [progres.bilan_session(x, rr) for x in reversed(s[-5:])]}
+            "base": len(recents), "rr": rr, "sessions": [progres.bilan_session(x, rr) for x in reversed(s[-5:])]} | forme_et_prediction()
+
+
+def forme_et_prediction():
+    f = progres.phases(historique()["parties"].values())
+    return {"phases": f, "prediction": progres.prediction(f, ressenti()) if f else None}
+
+
+# ---------- Discussion avec le coach : ton ressenti compte pour les exercices et pour la prédiction ----------
+def lire_json(nom, defaut):
+    f = DONNEES / nom
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else defaut
+
+
+def ecrire_json(nom, valeur):
+    DONNEES.mkdir(parents=True, exist_ok=True)
+    (DONNEES / nom).write_text(json.dumps(valeur, ensure_ascii=False), encoding="utf-8")
+
+
+def ressenti():
+    """Ton dernier ressenti s'il date de moins de 3 jours (après, il ne dit plus grand-chose)."""
+    r = lire_json("ressentis.json", [])
+    return r[-1] if r and time.time() - r[-1]["date"] < 3 * 86400 else None
+
+
+CONSIGNE_DISCUSSION = (
+    "Tu es le coach Valorant personnel du joueur. Tu parles français, tu le tutoies, tu es chaleureux et concret, réponses courtes "
+    "(120 mots max sauf s'il demande plus). Tu tiens compte de son ressenti autant que de ses chiffres. Règle principale, selon "
+    "l'INTENSITÉ indiquée : « douce » (stagnation, régression ou moral bas) = 1 ou 2 petites choses simples et faciles à réussir, "
+    "pour solidifier les bases et ne pas le dégoûter, et rassure-le : stagner fait partie de la progression ; « normale » = un "
+    "exercice précis ; « ambitieuse » (il progresse et se sent bien) = des objectifs plus poussés et chiffrés. Si sa confiance est "
+    "très haute après une série de victoires, rappelle-lui de garder ses bases. Ne donne jamais d'aide pendant une partie en cours "
+    "(règles de Riot) : seulement de l'entraînement et des conseils entre les parties. N'invente aucun chiffre : utilise seulement "
+    "ceux de la SITUATION.")
+
+
+def situation(r):
+    """Ce que le coach sait de toi, en texte, pour le modèle."""
+    f = progres.phases(historique()["parties"].values())
+    details = sorted(lire_details(), key=lambda a: -a["debut"])[:20]
+    l = []
+    if f:
+        p = progres.prediction(f, r)
+        l += [f"Phase actuelle : {f['etat']} depuis {f['depuis']} parties (forme {f['score']} sur une échelle de -1 à 1).", *f["raisons"],
+              f"Prédiction des 10 prochaines parties : progression {p['probas']['progression']} %, stagnation {p['probas']['stagnation']} %, "
+              f"régression {p['probas']['régression']} %.", *p["raisons"]]
+    else:
+        l.append("Pas encore assez de parties pour situer sa progression.")
+    if r:
+        l.append(f"Son ressenti : moral {r.get('moral') or '?'}/5, confiance {r.get('confiance') or '?'}/5.")
+    retards = [m for m in progres.comparaison(details) if (m.get("ecart") or 0) < 0]
+    l += [f"Point faible : {m['nom']} {m['moi']}{m['suffixe']} contre {m['niveau']}{m['suffixe']} pour son niveau." for m in retards[:3]]
+    o = objectif_semaine(lire_details())[0]
+    if o:
+        l.append(f"Objectif de la semaine : {o['nom']} {'au moins' if o['haut'] else 'au plus'} {o['cible']}{o['suffixe']}.")
+    inten = progres.intensite(f["etat"] if f else "stagnation", (r or {}).get("moral"))
+    return "\n".join(l), inten
+
+
+class Message(BaseModel):
+    message: str = Field(min_length=1, max_length=2000)
+    moral: int | None = Field(None, ge=1, le=5)
+    confiance: int | None = Field(None, ge=1, le=5)
+
+
+@app.get("/api/discussion")
+def lire_discussion():
+    return {"messages": lire_json("discussion.json", [])[-40:], "ressenti": ressenti()}
+
+
+@app.post("/api/discussion")
+def discuter(m: Message):
+    if m.moral or m.confiance:
+        r = lire_json("ressentis.json", [])
+        dernier = ressenti() or {}
+        r.append({"date": time.time(), "moral": m.moral or dernier.get("moral"), "confiance": m.confiance or dernier.get("confiance")})
+        ecrire_json("ressentis.json", r[-200:])
+    texte, inten = situation(ressenti())
+    histo = lire_json("discussion.json", [])
+    messages = [{"role": "system", "content": CONSIGNE_DISCUSSION},
+                {"role": "system", "content": f"SITUATION (calculée par le coach) :\n{texte}\nINTENSITÉ : {inten}"},
+                *({"role": x["role"], "content": x["texte"]} for x in histo[-12:]), {"role": "user", "content": m.message.strip()}]
+    reponse = en_400(ollama_texte, MODELE, messages, 600)
+    histo += [{"role": "user", "texte": m.message.strip(), "date": time.time()},
+              {"role": "assistant", "texte": reponse, "date": time.time(), "intensite": inten}]
+    ecrire_json("discussion.json", histo[-200:])
+    return {"reponse": reponse, "intensite": inten}
+
+
+@app.delete("/api/discussion")
+def effacer_discussion():
+    ecrire_json("discussion.json", [])
+    return {"ok": True}
 
 
 @app.get("/api/analyse")

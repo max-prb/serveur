@@ -298,6 +298,72 @@ def phases(parties, maintenant=None):
             "depuis": liste_phases[-1]["parties"], "detail": d}
 
 
+HORIZON = 10  # parties prédites
+
+
+def prediction(f, ressenti=None, maintenant=None):
+    """Les 10 prochaines parties : on cherche dans ton passé les moments où ta forme ressemblait à maintenant (courbes
+    semblables) et ce qui a suivi, puis on corrige avec la durée de ta phase, l'excès de confiance, ton moral et la fatigue.
+    `ressenti` : {"moral": 1-5, "confiance": 1-5} donné dans la discussion, ou None."""
+    pts = f["points"]
+    scores = [p["score"] for p in pts]
+    courant = scores[-FENETRE:]
+    proches = sorted((sum((scores[i - FENETRE + 1 + j] - courant[j]) ** 2 for j in range(FENETRE)), i)
+                     for i in range(FENETRE - 1, len(pts) - HORIZON - 1))[:5]
+    etats = ("progression", "stagnation", "régression")
+    poids = {e: 1.0 for e in etats}  # +1 partout : quelques souvenirs ne décident pas seuls
+    for _, i in proches:
+        suite = [p["etat"] for p in pts[i + 1:i + 1 + HORIZON]]
+        poids[max(etats, key=suite.count)] += 2
+    if not proches:
+        poids[f["etat"]] += 2
+    raisons = [f"{len(proches)} moments de ton passé ressemblent à ta forme actuelle : voilà ce qui a suivi." if proches
+               else "Pas encore assez d'historique pour trouver des courbes semblables."]
+
+    meme = [x["parties"] for x in f["phases"][:-1] if x["etat"] == f["etat"]]
+    moy = sum(meme) / len(meme) if meme else None
+    if moy and f["depuis"] >= max(6, 1.5 * moy):
+        poids[f["etat"]] *= 0.6
+        raisons.append(f"Ta phase de {f['etat']} dure depuis {f['depuis']} parties, contre {round(moy)} d'habitude : un changement approche."
+                       + (" Tu as sûrement besoin de changer quelque chose (agent, routine, échauffement) pour en sortir." if f["etat"] == "stagnation" else ""))
+    serie = series([p["victoire"] for p in pts])[-1]
+    confiance = (ressenti or {}).get("confiance")
+    if serie >= 5 or (confiance == 5 and f["etat"] == "progression"):
+        poids["régression"] *= 1.4
+        raisons.append("Grosse série de victoires ou très grande confiance : c'est souvent là qu'on relâche. Reste concentré sur les bases.")
+    moral = (ressenti or {}).get("moral")
+    if moral is not None and moral <= 2:
+        poids["régression"] *= 1.3
+        poids["progression"] *= 0.8
+        raisons.append("Ton moral est bas : ça pèse sur les prochaines parties. Des objectifs simples aideront.")
+    elif moral is not None and moral >= 4:
+        poids["progression"] *= 1.2
+        raisons.append("Ton moral est bon : c'est le moment de viser un peu plus haut.")
+    maintenant = maintenant or time.time()
+    jour = sum(maintenant - p["debut"] < 86400 for p in pts)
+    if jour >= 6:
+        poids["régression"] *= 1.2
+        raisons.append(f"{jour} parties en 24 h : la fatigue fait baisser le niveau. Une pause aide.")
+
+    total = sum(poids.values())
+    probas = {e: round(100 * poids[e] / total) for e in etats[:2]}
+    probas["régression"] = 100 - sum(probas.values())  # le total fait toujours 100
+    pente = (probas["progression"] - probas["régression"]) / 100 * 0.5  # crans par partie : +0,5 au mieux
+    if proches:
+        pente = (pente + sum(pts[min(i + HORIZON, len(pts) - 1)]["niveau"] - pts[i]["niveau"] for _, i in proches) / len(proches) / HORIZON) / 2
+    depart = pts[-1]["niveau"]
+    return {"probas": probas, "plus_probable": max(etats, key=probas.get), "delta": round(pente * HORIZON, 1),
+            "suite": [round(depart + pente * t, 2) for t in range(1, HORIZON + 1)], "raisons": raisons}
+
+
+def intensite(etat, moral=None):
+    """Le niveau des exercices : doux quand ça stagne ou que le moral est bas (ne pas te dégoûter, solidifier les
+    bases), ambitieux quand tout va bien."""
+    if etat in ("stagnation", "régression") or (moral is not None and moral <= 2):
+        return "douce"
+    return "ambitieuse" if moral is None or moral >= 3 else "normale"
+
+
 PAUSE = 45 * 60  # plus de 45 min sans partie : nouvelle session
 
 

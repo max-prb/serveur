@@ -80,6 +80,14 @@ def test_phases_de_progression():
     assert r["points"][-1]["niveau"] == 0 + 6 - 5 and r["etat"] == "régression" and r["score"] < -0.2
     assert "5 défaites de suite, juste après 6 victoires de suite." in r["raisons"][1]
     assert progres.phases(l[:5]) is None  # pas assez de parties
+    # même histoire deux fois : la 1re fois, après « 6 victoires puis 5 défaites », ça a stagné ; la prédiction s'en sert
+    p = progres.prediction(progres.phases(l + [gagne(21 + i, i % 2 == 0) for i in range(12)] + [gagne(33 + i, True, 5600) for i in range(6)] + [gagne(39 + i, False, 4200) for i in range(5)]),
+                           maintenant=44 * h)
+    assert sum(p["probas"].values()) == 100 and len(p["suite"]) == 10 and "ressemblent" in p["raisons"][0]
+    bas = progres.prediction(r, {"moral": 1}, maintenant=21 * h)
+    assert bas["probas"]["régression"] > progres.prediction(r, maintenant=21 * h)["probas"]["régression"] and any("moral est bas" in x for x in bas["raisons"])
+    assert progres.intensite("stagnation", 5) == "douce" and progres.intensite("progression", 4) == "ambitieuse"
+    assert progres.intensite("progression", 1) == "douce"
 
 
 def test_sessions_et_bilan():

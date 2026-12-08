@@ -27,6 +27,8 @@ for f in "$A"/*/.env; do copie "$f" "apps/$(basename "$(dirname "$f")").env"; do
 
 base "$HOME_DIR/anna/historique.db" anna/historique.db
 for f in config.json avatars voix/clones animations; do copie "$HOME_DIR/anna/$f" "anna/$f"; done
+C="$HOME_DIR/.local/share/coach-valorant"  # réglages et rapports ; pas les vidéos ni les clips (trop gros)
+for f in reglages.json cle-henrikdev "$C"/*/rapport.json; do f=${f#"$C/"}; copie "$C/$f" "coach-valorant/$f"; done
 
 copie /etc/homelab serveur/etc-homelab
 copie "$HOME_DIR/.config/homelab/reglages.json" serveur/reglages.json

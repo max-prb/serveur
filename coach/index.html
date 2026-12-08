@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coach Valorant</title>
+<meta name="theme-color" content="#141415">
+<style>
+:root{--bg:#141415;--nav:#0f0f10;--card:#19191b;--raised:#232325;--line:rgba(237,237,237,.08);--line2:rgba(237,237,237,.14);--text:#ededed;--muted:#a1a1a6;--dim:#85858b;
+  --accent:#e8946f;--teal:#4cc38a;--red:#e5484d;--amber:#e8a446;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--ease:cubic-bezier(.22,1,.36,1);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+a{color:var(--text);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{display:grid;grid-template-columns:280px 1fr;min-height:100vh;background:var(--nav)}
+main{background:var(--bg)}
+aside{border-right:1px solid var(--line);background:var(--nav);padding:20px 12px;display:flex;flex-direction:column;gap:12px;position:sticky;top:0;height:100vh;overflow:auto}
+.marque{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px;padding:0 8px;min-height:32px;margin-bottom:4px}
+.logo{width:28px;height:28px;border-radius:8px;background:var(--raised);border:1px solid var(--line);display:grid;place-items:center}
+.btn{min-height:36px;padding:0 16px;border-radius:8px;border:1px solid var(--line2);background:var(--raised);font-weight:500;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background-color .15s var(--ease),transform .12s var(--ease)}
+.btn:hover{background:#2c2c2f}.btn:active{transform:scale(.98)}.btn:disabled{opacity:.5;cursor:default}
+.btn.primaire{background:var(--text);border-color:var(--text);color:#141415;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.btn.primaire:hover{background:#fff}
+#liste{display:flex;flex-direction:column;gap:2px;margin-top:12px}
+.partie{display:flex;gap:10px;align-items:center;width:100%;min-height:48px;padding:8px 12px;border-radius:8px;border:0;background:none;text-align:left;cursor:pointer;transition:background-color .15s var(--ease)}
+.partie:hover{background:rgba(237,237,237,.04)}.partie[aria-current=true]{background:var(--raised);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.partie .res{width:3px;align-self:stretch;border-radius:2px;flex:none}
+.partie b{display:block;font-size:14px;font-weight:500}.partie span{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+main{padding:32px 32px 64px;min-width:0;max-width:1280px}
+h1{margin:0;font-size:28px;font-weight:500;line-height:1.15}
+h2{margin:0 0 12px;font-size:14px;font-weight:500}
+.sous{color:var(--muted);margin:8px 0 0}
+.carte{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;min-width:0}
+.grille{display:grid;gap:16px;margin-top:16px}
+.deux{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.kpi{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px}
+.kpi small{color:var(--muted);font-size:12px}.kpi b{display:block;white-space:nowrap;font-size:24px;font-weight:500;font-variant-numeric:tabular-nums;line-height:1.2;margin-top:4px}
+.score{font-size:48px;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
+.v{color:var(--teal)}.d{color:#f08a8d}
+.texte{white-space:pre-wrap;color:#d4d4d8;margin:0;line-height:1.6}
+.minimap{width:100%;border-radius:8px;display:block;background:var(--bg)}
+.rounds{display:flex;flex-wrap:wrap;gap:4px}
+.round{width:32px;height:40px;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:500 12px var(--mono);position:relative;border:1px solid transparent}
+.round.g{background:rgba(76,195,138,.12);color:#8fdcb4;border-color:rgba(76,195,138,.25)}.round.p{background:rgba(229,72,77,.10);color:#f2a4a6;border-color:rgba(229,72,77,.22)}
+.round i{font-style:normal;font-size:10px;opacity:.75}
+.round.mort::after{content:"";position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th{text-align:left;color:var(--dim);font-size:12px;font-weight:400;padding:0 8px 8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+.puce{display:inline-block;font-size:12px;padding:0 6px;border-radius:4px;margin:1px 2px 1px 0;border:1px solid var(--line2);color:var(--muted)}
+.puce.rouge{border-color:rgba(229,72,77,.3);color:#f2a4a6}.puce.verte{border-color:rgba(76,195,138,.3);color:#8fdcb4}.puce.ambre{border-color:rgba(232,164,70,.35);color:var(--amber)}
+.legende{font-size:12px;color:var(--muted);margin-top:8px}
+.barre{height:4px;border-radius:2px;background:var(--raised);overflow:hidden;margin-top:8px}.barre div{height:100%;background:var(--accent);width:0}
+.morts-video{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:12px}
+.morts-video video{width:100%;border-radius:8px;background:#000;display:block}
+.morts-video p{margin:8px 0 0;font-size:13px;color:#d4d4d8}
+.vide{color:var(--muted);text-align:center;padding:64px 20px}
+.ligne{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input[type=number]{width:88px;min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line2);background:var(--bg)}
+.apercu{max-width:100%;border-radius:8px;margin-top:12px;display:block}
+.erreur{color:#f08a8d}
+dialog{background:var(--card);color:var(--text);border:1px solid var(--line2);border-radius:16px;padding:24px;width:min(420px,calc(100vw - 32px))}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.champ-l{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;font-size:13px;color:var(--muted)}
+.champ-l input,.champ-l select{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line2);background:var(--bg);color:var(--text);font:inherit}
+@media (max-width:600px){.morts thead{display:none}.morts tr{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .morts tr:last-child{border-bottom:0}.morts td{padding:0;border:0}.morts td:first-child{grid-row:span 4;font:500 16px var(--mono);color:var(--muted)}}
+@media (max-width:900px){.app{grid-template-columns:1fr}.app{background:none}aside{position:static;height:auto}.deux{grid-template-columns:1fr}main{padding:20px 16px 40px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="marque"><div class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></div>Coach Valorant</div>
+  <button class="btn primaire" id="analyser">Analyser ma dernière partie</button>
+  <p class="sous" id="msg" role="status" style="padding:0 8px;font-size:12px;margin:0"></p>
+  <nav id="liste" aria-label="Parties analysées"></nav>
+  <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+    <button class="btn" id="ouvrir-reglages">Réglages</button>
+    <a id="lien-tableau" href="http://localhost:8080/" style="padding:0 8px;font-size:13px;color:var(--muted);text-decoration:none">← Tableau de bord</a>
+  </div>
+</aside>
+<main id="rapport"><div class="vide">Chargement…</div></main>
+</div>
+<dialog id="reglages" aria-labelledby="titre-reglages">
+  <form method="dialog" id="form-reglages">
+    <h2 id="titre-reglages" style="font-size:16px;margin-bottom:16px">Réglages du coach</h2>
+    <label class="champ-l">Riot ID<input id="r-riot" placeholder="Pseudo#TAG" autocomplete="off" required></label>
+    <label class="champ-l">Région<select id="r-region"><option value="eu">EU</option><option value="na">NA</option><option value="ap">AP</option><option value="kr">KR</option><option value="latam">LATAM</option><option value="br">BR</option></select></label>
+    <label class="champ-l"><span>Clé API HenrikDev <span id="r-cle-etat"></span></span><input id="r-cle" type="password" autocomplete="off" placeholder="HDEV-…"></label>
+    <p class="sous" style="font-size:12px">La clé se demande sur le Discord de HenrikDev. Elle reste sur le serveur, lisible par ton compte seul.</p>
+    <p class="sous erreur" id="r-msg" role="status"></p>
+    <div class="ligne" style="justify-content:flex-end;margin-top:16px"><button class="btn" value="annuler" formnovalidate>Annuler</button><button class="btn primaire" id="r-enregistrer" value="ok">Enregistrer</button></div>
+  </form>
+</dialog>
+<script>
+const $ = s => document.querySelector(s);
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const date = s => new Date(s * 1000).toLocaleString("fr-CH", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const LETTRE = { "pistolet": "P", "éco": "E", "achat partiel": "D", "achat complet": "C" };
+let actuelle = null, minuteur = null;
+
+async function api(url, opts) {
+  const r = await fetch(url, opts);
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || "Erreur " + r.status);
+  return r.json();
+}
+
+async function liste() {
+  const p = await api("/api/valorant/parties");
+  $("#liste").innerHTML = p.map(x => `<button class="partie" data-id="${x.match}" aria-current="${x.match === actuelle}">
+    <span class="res" style="background:${x.victoire ? "var(--teal)" : "var(--red)"}"></span>
+    <span><b>${esc(x.carte)} · ${esc(x.agent)}</b><span>${x.victoire ? "Victoire" : "Défaite"} ${x.score.join("-")} · ${x.kda.join("/")} · ${date(x.debut)}</span></span></button>`).join("")
+    || `<p class="sous" style="padding:0 8px">Aucune partie analysée pour l'instant. Les prochaines le seront toutes seules, 5 minutes après la fin.</p>`;
+  $("#liste").querySelectorAll(".partie").forEach(b => b.onclick = () => { location.hash = b.dataset.id; });
+  if (!location.hash && p.length) location.hash = p[0].match; else if (!p.length) $("#rapport").innerHTML = `<div class="vide">Joue une partie, ou clique sur « Analyser ma dernière partie ».</div>`;
+}
+
+function puces(m) {
+  return (m.premiere ? '<span class="puce rouge">1re mort du round</span>' : "") + (m.echangee ? '<span class="puce verte">échangée</span>' : '<span class="puce">pas échangée</span>')
+    + (m.isolee ? '<span class="puce ambre">isolé</span>' : "");
+}
+
+async function ouvrir(id) {
+  actuelle = id;
+  clearTimeout(minuteur);
+  document.querySelectorAll(".partie").forEach(b => b.setAttribute("aria-current", b.dataset.id === id));
+  let r; try { r = await api("/api/valorant/parties/" + id); } catch (e) { $("#rapport").innerHTML = `<div class="vide erreur">${esc(e.message)}</div>`; return; }
+  const a = r.analyse, n = a.morts.length;
+  $("#rapport").innerHTML = `
+    <div class="ligne" style="justify-content:space-between;align-items:flex-end">
+      <div><h1>${esc(a.carte)} · ${esc(a.agent)}</h1><p class="sous">${esc(a.mode)} · ${esc(a.rang || "")} · ${date(a.debut)}</p></div>
+      <div class="score ${a.victoire ? "v" : "d"}">${a.score.join(" – ")}</div>
+    </div>
+    <div class="grille"><div class="kpis">
+      <div class="kpi"><small>K / D / A</small><b>${a.kda.join("/")}</b></div>
+      <div class="kpi"><small>ACS</small><b>${a.acs}</b></div>
+      <div class="kpi"><small>Dégâts / round</small><b>${a.adr}</b></div>
+      <div class="kpi"><small>Headshots</small><b>${a.hs ?? "–"} %</b></div>
+      <div class="kpi"><small>Premiers sangs</small><b class="v">${a.premiers_sangs}</b></div>
+      <div class="kpi"><small>Premières morts</small><b class="d">${a.premieres_morts}</b></div>
+      <div class="kpi"><small>Morts échangées</small><b>${a.morts_echangees}/${n}</b></div>
+      <div class="kpi"><small>Morts isolé</small><b>${a.morts_isolees}/${n}</b></div>
+    </div></div>
+    <div class="grille deux">
+      <div class="carte"><h2>Le rapport du coach</h2><p class="texte">${esc(r.texte)}</p></div>
+      <div class="carte"><h2>Tes morts et tes kills</h2>
+        <img class="minimap" src="/valorant/fichiers/${id}/carte.png" alt="Carte : tes morts en rouge, tes kills en vert, avec le numéro du round" onerror="this.replaceWith(Object.assign(document.createElement('p'),{className:'sous',textContent:'Carte indisponible pour ce terrain.'}))">
+        <p class="legende"><span class="d">●</span> tes morts · <span class="v">●</span> tes kills · le chiffre est le numéro du round</p></div>
+    </div>
+    <div class="carte grille"><h2>Les rounds</h2>
+      <div class="rounds">${a.rounds.map(x => `<div class="round ${x.gagne ? "g" : "p"} ${x.mort ? "mort" : ""}" title="Round ${x.n} (${x.cote}) : ${x.gagne ? "gagné" : "perdu"} · ton achat : ${x.achat} (${x.valeur}) · équipe : ${x.achat_equipe} · ${x.kills} kill(s)${x.mort ? " · mort" : ""}">${x.n}<i>${LETTRE[x.achat] || ""}</i></div>`).join("")}</div>
+      <p class="legende">Lettre = ton achat : P pistolet, E éco, D achat partiel, C achat complet · point rouge = tu es mort ce round · survole un round pour le détail.
+      Rounds gagnés selon ton achat : ${Object.entries(a.achats).map(([k, v]) => `${k} ${v[1]}/${v[0]}`).join(" · ")}</p>
+    </div>
+    <div class="carte grille"><h2>Tes morts</h2><div style="overflow-x:auto"><table class="morts">
+      <thead><tr><th>Round</th><th>Endroit · temps</th><th>Côté · achat</th><th>Tué par</th><th></th></tr></thead>
+      <tbody>${a.morts.map(m => `<tr><td>${m.round}</td><td><b style="font-weight:500">${esc(m.lieu)}</b> · ${Math.round(m.temps)} s</td><td>${esc(m.cote)} · ${esc(m.achat)}</td><td>${esc(m.tueur)} <span class="sous">(${esc(m.arme)})</span></td><td>${puces(m)}</td></tr>`).join("")}</tbody>
+    </table></div></div>
+    <div class="carte grille" id="video"></div>`;
+  video(r);
+}
+
+function video(r) {
+  const v = r.video, id = r.analyse.match, el = $("#video");
+  const envoi = `<div class="ligne"><input type="file" id="fichier" accept="video/*,.mkv" aria-label="Vidéo de la partie"><button class="btn primaire" id="envoyer">Envoyer la vidéo</button></div>
+    <div class="barre" id="barre" hidden><div></div></div><p class="sous" id="envoi-msg" role="status"></p>`;
+  if (!v) {
+    el.innerHTML = `<h2>Analyse de la vidéo</h2><p class="sous">Envoie l'enregistrement de cette partie (OBS ou ShadowPlay, avec son nom d'origine : la date et l'heure servent à retrouver tes morts).
+      Le serveur découpe les 10 secondes avant chaque mort et un modèle vision commente ta visée, ton placement et ton mouvement.</p>${envoi}`;
+  } else {
+    const fini = v.etat === "terminé" || v.etat.startsWith("erreur") || v.etat.startsWith("aucune");
+    el.innerHTML = `<div class="ligne" style="justify-content:space-between"><h2 style="margin:0">Analyse de la vidéo</h2><span class="puce ${fini ? (v.etat === "terminé" ? "verte" : "rouge") : "ambre"}">${esc(v.etat)}</span></div>
+      ${v.bilan ? `<p class="texte" style="margin-top:12px">${esc(v.bilan)}</p>` : ""}
+      <div class="morts-video">${v.morts.filter(m => m.clip).map(m => `<div><video src="/valorant/fichiers/${id}/${m.clip}" controls preload="metadata" playsinline></video>
+        <p><b>Round ${m.round}</b> · ${esc(m.lieu)}${m.commentaire ? " — " + esc(m.commentaire) : ""}</p></div>`).join("")}</div>
+      <details style="margin-top:14px"><summary class="sous" style="cursor:pointer">Les clips ne montrent pas ta mort ? Régler le décalage</summary>
+        <p class="sous">L'horloge de l'enregistrement et celle de Riot peuvent différer de quelques secondes. L'image doit montrer le moment de ta 1re mort.</p>
+        <div class="ligne"><input type="number" id="decalage" step="1" value="${v.decalage || 0}" aria-label="Décalage en secondes"> s
+          <button class="btn" id="voir">Voir l'image</button><button class="btn primaire" id="relancer">Relancer avec ce décalage</button></div>
+        <img class="apercu" id="apercu" alt="Image de la vidéo au moment calculé de ta 1re mort" hidden></details>
+      <details style="margin-top:8px"><summary class="sous" style="cursor:pointer">Envoyer une autre vidéo pour cette partie</summary>${envoi}</details>`;
+    if (!fini) minuteur = setTimeout(async () => { if (actuelle === id) video(await api("/api/valorant/parties/" + id)); }, 3000);
+    $("#voir").onclick = () => { const i = $("#apercu"); i.hidden = false; i.src = `/api/valorant/${id}/apercu?decalage=${+$("#decalage").value || 0}&t=${Date.now()}`; };
+    $("#relancer").onclick = async () => { await api(`/api/valorant/${id}/video/relancer`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ secondes: +$("#decalage").value || 0 }) }).catch(e => alert(e.message)); ouvrir(id); };
+  }
+  $("#envoyer").onclick = () => {
+    const f = $("#fichier").files[0];
+    if (!f) return $("#fichier").click();
+    const x = new XMLHttpRequest(); // XHR : seule façon d'avoir la progression d'un envoi
+    x.open("PUT", `/api/valorant/${id}/video?nom=${encodeURIComponent(f.name)}&fin=${f.lastModified}`);
+    $("#barre").hidden = false; $("#envoyer").disabled = true;
+    x.upload.onprogress = e => { const p = Math.round(100 * e.loaded / e.total); $("#barre div").style.width = p + "%"; $("#envoi-msg").textContent = `Envoi : ${p} % (${(e.loaded / 1e9).toFixed(2)} / ${(e.total / 1e9).toFixed(2)} Go)`; };
+    x.onload = () => { if (x.status === 200) ouvrir(id); else { $("#envoi-msg").textContent = "Échec : " + (JSON.parse(x.responseText || "{}").detail || x.status); $("#envoyer").disabled = false; } };
+    x.onerror = () => { $("#envoi-msg").textContent = "Envoi coupé (réseau ?) : réessaie"; $("#envoyer").disabled = false; };
+    x.send(f);
+  };
+}
+
+async function ouvrirReglages() {
+  const r = await api("/api/reglages");
+  $("#r-riot").value = r.riot_id; $("#r-region").value = r.region; $("#r-cle").value = "";
+  $("#r-cle-etat").textContent = r.cle ? "(enregistrée)" : "(manquante)"; $("#r-msg").textContent = "";
+  $("#reglages").showModal();
+}
+$("#ouvrir-reglages").onclick = ouvrirReglages;
+$("#r-enregistrer").onclick = async e => {
+  if (!$("#form-reglages").reportValidity()) return;
+  e.preventDefault();
+  try {
+    await api("/api/reglages", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ riot_id: $("#r-riot").value.trim(), region: $("#r-region").value, cle: $("#r-cle").value.trim() }) });
+    $("#reglages").close();
+  } catch (err) { $("#r-msg").textContent = err.message; }
+};
+if (location.protocol === "https:") $("#lien-tableau").href = `https://${location.hostname}/`;
+api("/api/reglages").then(r => { if (!r.riot_id || !r.cle) ouvrirReglages(); }).catch(() => {});
+
+$("#analyser").onclick = async () => {
+  $("#analyser").disabled = true; $("#msg").textContent = "Analyse en cours (environ 1 minute)…";
+  try { const r = await api("/api/valorant/analyser", { method: "POST" }); $("#msg").textContent = "Rapport prêt, envoyé aussi sur ton téléphone"; await liste(); location.hash = r.match; ouvrir(r.match); }
+  catch (e) { $("#msg").textContent = e.message; }
+  $("#analyser").disabled = false;
+};
+window.addEventListener("hashchange", () => location.hash && ouvrir(location.hash.slice(1)));
+liste().then(() => location.hash && ouvrir(location.hash.slice(1)));
+</script>
+</body>
+</html>

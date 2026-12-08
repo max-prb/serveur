@@ -50,6 +50,7 @@ SERVICES = [
     ("ollama", "Ollama (modèles IA)", "systemd", None, None),
     ("docker", "Docker", "systemd", None, None),
     ("anna", "Anna", "systemd", 8443, 8000),
+    ("coach-valorant", "Coach Valorant", "systemd", 8444, 8002),
     ("homelab-comfyui", "ComfyUI", "systemd", 8189, 8188),
     ("jellyfin", "Jellyfin", "docker", 8920, 8096),
     ("immich", "Immich", "docker", 2284, 2283),

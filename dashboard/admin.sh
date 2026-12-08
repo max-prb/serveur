@@ -2,7 +2,7 @@
 # Actions administrateur du tableau de bord. Le tableau de bord peut lancer CE script avec sudo sans mot de passe
 # (voir /etc/sudoers.d/homelab) : il n'accepte que les actions et les noms listés ici.
 set -euo pipefail
-SYSTEMD=" homelab-dashboard homelab-ttyd homelab-bureau tailscaled NetworkManager ollama docker anna homelab-comfyui "
+SYSTEMD=" homelab-dashboard homelab-ttyd homelab-bureau tailscaled NetworkManager ollama docker anna coach-valorant homelab-comfyui "
 DOCKER=" jellyfin immich vaultwarden adguard navidrome paperless home-assistant actual speedtest "
 APPS=/opt/homelab/apps
 non() { echo "refusé : $*" >&2; exit 2; }

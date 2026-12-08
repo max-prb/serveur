@@ -62,3 +62,13 @@ Une seule : `sudo bash apps/install.sh jellyfin`. Tout se gère ensuite dans le 
 3. Mémoire d'Anna depuis le PC Windows (Anna fermée sur le PC, Tailscale installé dessus), dans PowerShell, dans le dossier d'Anna :
    `scp -r historique.db config.json avatars animations voix lucide@homelab:~/anna/`
    puis sur le serveur : `sudo bash nova/3-migrer.sh`
+
+## 2e cerveau
+
+Un wiki personnel en fichiers Markdown (`~/cerveau`), rangé chaque nuit à 3 h par le modèle d'Anna à partir de tes conversations avec elle et de la boîte de dépôt (`boite/`). Synchronisé avec Obsidian sur le PC par Syncthing. Anna le consulte avec l'outil `cerveau`.
+
+```bash
+cd ~/serveur && git pull && sudo bash cerveau/install.sh
+```
+
+Puis, avec l'identifiant Syncthing du PC : `sudo bash cerveau/install.sh IDENTIFIANT-DU-PC`. Tests : `python3 -m pytest -q cerveau/`.

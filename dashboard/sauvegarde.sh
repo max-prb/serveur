@@ -27,6 +27,7 @@ for f in "$A"/*/.env; do copie "$f" "apps/$(basename "$(dirname "$f")").env"; do
 
 base "$HOME_DIR/anna/historique.db" anna/historique.db
 for f in config.json avatars voix/clones animations; do copie "$HOME_DIR/anna/$f" "anna/$f"; done
+copie "$HOME_DIR/cerveau" cerveau  # 2e cerveau, avec son historique git
 C="$HOME_DIR/.local/share/coach-valorant"  # réglages et rapports ; pas les vidéos ni les clips (trop gros)
 # historique.json garde la courbe de RR, que HenrikDev ne renvoie que sur 20 parties
 for f in reglages.json cle-henrikdev historique.json objectifs.json "$C"/*/rapport.json; do f=${f#"$C/"}; copie "$C/$f" "coach-valorant/$f"; done

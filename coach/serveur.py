@@ -21,6 +21,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 from pydantic import BaseModel
 
 import analyse as cv
+import progres
 
 ICI = Path(__file__).resolve().parent
 DONNEES = Path(os.environ.get("COACH_DONNEES", Path.home() / ".local" / "share" / "coach-valorant"))
@@ -189,14 +190,52 @@ def synchroniser(tout=False):
             time.sleep(2.5)
         try:
             h["rang"] = henrik(f"v3/mmr/{region}/pc/{q(nom)}/{q(tag)}")
-        except RuntimeError as e:
+            h.setdefault("rr", {}).update({str(x.get("match_id") or x["date_raw"]): {
+                "date": x["date_raw"], "elo": x["elo"], "rang": x.get("currenttierpatched"), "rr": x.get("ranking_in_tier"),
+                "delta": x.get("mmr_change_to_last_game") or 0, "match": x.get("match_id"), "carte": (x.get("map") or {}).get("name")}
+                for x in henrik(f"v1/mmr-history/{region}/{q(nom)}/{q(tag)}") or []})
+        except (RuntimeError, KeyError, TypeError) as e:
             logging.warning("Rang indisponible : %s", e)
         h["maj"] = time.time()
         DONNEES.mkdir(parents=True, exist_ok=True)
         tmp = DONNEES / "historique.json.tmp"
         tmp.write_text(json.dumps(h, ensure_ascii=False), encoding="utf-8")
         tmp.replace(DONNEES / "historique.json")
-        return h
+    completer_details(h)
+    return h
+
+
+DETAILS_MAX = 40   # parties récentes gardées en détail (morts, kills, économie) pour les cartes, les duels et les progrès
+PAR_PASSAGE = 10   # parties détaillées par synchronisation : reste sous la limite de HenrikDev
+
+
+def completer_details(h):
+    """Télécharge le détail des parties récentes qui ne l'ont pas encore (une requête chacune)."""
+    deja = {f.stem for f in (DONNEES / "details").glob("*.json")} if (DONNEES / "details").exists() else set()
+    recentes = sorted((p for p in h["parties"].values() if p["mode"] in MODES_ANALYSES), key=lambda p: -p["debut"])[:DETAILS_MAX]
+    for p in [p for p in recentes if p["id"] not in deja][:PAR_PASSAGE]:
+        try:
+            ecrire_details(analyse_complete(henrik(f"v2/match/{p['id']}")))
+        except (RuntimeError, KeyError, TypeError, StopIteration, ZeroDivisionError) as e:
+            logging.warning("Détail de la partie %s impossible : %s", p["id"], e)
+        time.sleep(2.5)
+
+
+def ecrire_details(a):
+    d = DONNEES / "details"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"{a['match']}.json").write_text(json.dumps(a, ensure_ascii=False), encoding="utf-8")
+
+
+def lire_details(periode="tout", mode="", agent="", carte=""):
+    """Parties détaillées, avec les mêmes filtres que les stats."""
+    dossier = DONNEES / "details"
+    tout = [json.loads(f.read_text(encoding="utf-8")) for f in dossier.glob("*.json")] if dossier.exists() else []
+    actes = {i: p["acte"] for i, p in historique()["parties"].items()}
+    lignes = [{"id": a["match"], "debut": a["debut"], "mode": mode_normal(a["mode"]), "agent": a["agent"], "carte": a["carte"],
+               "acte": actes.get(a["match"], "")} for a in tout]
+    gardees = {p["id"] for p in filtrer(lignes, periode, mode, agent, carte)}
+    return [a for a in tout if a["match"] in gardees]
 
 
 def filtrer(parties, periode="30j", mode="", agent="", carte="", maintenant=None):
@@ -204,7 +243,7 @@ def filtrer(parties, periode="30j", mode="", agent="", carte="", maintenant=None
     jours = {"7j": 7, "30j": 30, "90j": 90}.get(periode)
     acte = parties[0]["acte"] if periode == "acte" and parties else None
     maintenant = maintenant or time.time()
-    return [p for p in parties if (not jours or p["debut"] >= maintenant - jours * 86400) and (acte is None or p["acte"] == acte)
+    return [p for p in parties if (not jours or maintenant - jours * 86400 <= p["debut"] < maintenant) and (acte is None or p["acte"] == acte)
             and (not mode or p["mode"] == mode) and (not agent or p["agent"] == agent) and (not carte or p["carte"] == carte)]
 
 
@@ -334,14 +373,21 @@ def notifier(texte, image=None, titre="Coach Valorant", lien=""):
         return False
 
 
-def analyser_match(match):
-    """Statistiques, rapport écrit par le modèle, carte des morts. Gardé dans <données>/<partie>/."""
+def analyse_complete(match):
+    """Tous les calculs d'une partie (sans le rapport écrit)."""
     region, nom, tag = riot()
     moi = next((p for p in match["players"]["all_players"] if p["name"].lower() == nom.lower() and p["tag"].lower() == tag.lower()), None)
     if not moi:
         raise RuntimeError("Tu n'es pas dans cette partie (vérifie ton Riot ID dans les réglages du coach).")
     carte = cartes_valorant().get(match["metadata"]["map"].lower())
-    a = cv.analyser(match, moi["puuid"], (carte or {}).get("callouts") or [])
+    return cv.analyser(match, moi["puuid"], (carte or {}).get("callouts") or [])
+
+
+def analyser_match(match):
+    """Statistiques, rapport écrit par le modèle, carte des morts. Gardé dans <données>/<partie>/."""
+    a = analyse_complete(match)
+    ecrire_details(a)
+    carte = cartes_valorant().get(a["carte"].lower())
     faits = cv.resume_texte(a)
     texte = ollama_texte(MODELE, [{"role": "system", "content": CONSIGNE_COACH}, {"role": "user", "content": "FAITS :\n" + faits}])
     d = dossier_partie(a["match"])
@@ -398,9 +444,24 @@ def surveiller():
                     vu.write_text(m["metadata"]["matchid"])
                     if not premiere_fois:
                         analyser_et_notifier(m)
+            prevenir_fin_de_session()
         except Exception as e:
             logging.warning("Coach Valorant : %s", e)
         time.sleep(300)
+
+
+def prevenir_fin_de_session():
+    """Une soirée de jeu est finie (90 min sans nouvelle partie) : son bilan arrive sur le téléphone, une seule fois."""
+    h = historique()
+    s = progres.sessions(h["parties"].values())
+    if not s or not progres.session_terminee(s[-1]):
+        return
+    vu = DONNEES / "derniere-session.txt"
+    deja = vu.read_text().strip() if vu.exists() else None
+    vu.write_text(s[-1][-1]["id"])
+    if deja is not None and deja != s[-1][-1]["id"] and len(s[-1]) >= 2:  # la 1re fois : pas de bilan sur une vieille session
+        b = progres.bilan_session(s[-1], list((h.get("rr") or {}).values()))
+        notifier(b["texte"], titre="Bilan de ta session", lien=lien("progres"))
 
 
 def rapport_derniere():
@@ -608,10 +669,83 @@ def filtres(periode="30j", mode="", agent="", carte=""):
 def api_stats(periode: str = "30j", mode: str = "", agent: str = "", carte: str = ""):
     h = historique()
     parties = list(h["parties"].values())
-    return tableau_stats(parties, **filtres(periode, mode, agent, carte)) | {
+    jours = {"7j": 7, "30j": 30, "90j": 90}.get(periode)
+    avant = None
+    if jours:
+        avant = agreger(filtrer(parties, periode, mode, agent, carte, maintenant=time.time() - jours * 86400))
+    return tableau_stats(parties, **filtres(periode, mode, agent, carte)) | {"avant": avant,
         "rang": h["rang"], "maj": h["maj"], "complet": h["complet"], "en_cours": VERROU_HISTO.locked(),
         "choix": {"modes": sorted({p["mode"] for p in parties}), "agents": sorted({p["agent"] for p in parties}),
                   "cartes": sorted({p["carte"] for p in parties})}}
+
+
+def objectif_semaine(details):
+    """L'objectif est choisi au premier passage de la semaine, puis ne bouge plus jusqu'à lundi."""
+    f = DONNEES / "objectifs.json"
+    tous = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    semaine = time.strftime("%G-W%V")
+    if semaine not in tous:
+        debut_semaine = time.time() - (time.localtime().tm_wday * 86400 + time.localtime().tm_hour * 3600 + time.localtime().tm_min * 60)
+        avant = sorted((a for a in details if a["debut"] < debut_semaine), key=lambda a: -a["debut"])[:20]
+        o = progres.choisir_objectif(avant)
+        if not o:
+            return None, semaine
+        tous[semaine] = o | {"semaine": semaine, "depuis": debut_semaine}
+        DONNEES.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(tous, ensure_ascii=False), encoding="utf-8")
+    return tous[semaine], semaine
+
+
+@app.get("/api/progres")
+def api_progres():
+    """Objectif de la semaine, entraînement, comparaison avec ton niveau, courbe de RR, dernières sessions."""
+    details = lire_details()
+    recents = sorted(details, key=lambda a: -a["debut"])[:20]
+    o, semaine = objectif_semaine(details)
+    h = historique()
+    rr = sorted((h.get("rr") or {}).values(), key=lambda x: x["date"])
+    s = progres.sessions(h["parties"].values())
+    return {"objectif": o, "suivi": progres.suivi(o, [a for a in details if a["debut"] >= o["depuis"]]) if o else None,
+            "entrainement": progres.entrainement(recents, progres.economie(recents)), "comparaison": progres.comparaison(recents),
+            "base": len(recents), "rr": rr, "sessions": [progres.bilan_session(x, rr) for x in reversed(s[-5:])]}
+
+
+@app.get("/api/analyse")
+def api_analyse(periode: str = "30j", mode: str = "", agent: str = "", carte: str = ""):
+    """Économie, duels et comparaison avec ton niveau, sur les parties détaillées de la période."""
+    d = lire_details(periode, mode, agent, carte)
+    return {"parties": len(d), "economie": progres.economie(d), "duels": progres.duels(d), "comparaison": progres.comparaison(d)}
+
+
+@app.get("/api/cartes")
+def api_cartes(periode: str = "30j", mode: str = "", agent: str = "", carte: str = "", cote: str = ""):
+    """Par carte : nombre de parties détaillées, et les endroits où tu meurs et tues le plus."""
+    out = {}
+    for a in lire_details(periode, mode, agent, carte):
+        c = out.setdefault(a["carte"], {"nom": a["carte"], "parties": 0, "morts": {}, "kills": {}})
+        c["parties"] += 1
+        for quoi in ("morts", "kills"):
+            for e in a[quoi]:
+                if not cote or e.get("cote") == cote:
+                    c[quoi][e["lieu"]] = c[quoi].get(e["lieu"], 0) + 1
+    top = lambda d: sorted(({"lieu": k, "n": v} for k, v in d.items()), key=lambda x: -x["n"])[:6]
+    return sorted(({**c, "morts": top(c["morts"]), "kills": top(c["kills"]), "total_morts": sum(c["morts"].values()),
+                    "total_kills": sum(c["kills"].values())} for c in out.values()), key=lambda c: -c["parties"])
+
+
+COULEURS = {"morts": (229, 72, 77), "kills": (76, 195, 138)}
+
+
+@app.get("/api/chaleur/{nom_carte}.png")
+def api_chaleur(nom_carte: str, quoi: str = "morts", cote: str = "", periode: str = "30j", mode: str = "", agent: str = ""):
+    """Carte de chaleur sur la vraie minimap de la carte."""
+    if quoi not in COULEURS or cote not in ("", "attaque", "défense"):
+        raise HTTPException(400)
+    info = cartes_valorant().get(nom_carte.lower())
+    if not info or not info.get("xMultiplier"):
+        raise HTTPException(404, "Minimap indisponible pour cette carte.")
+    locs = [e["loc"] for a in lire_details(periode, mode, agent, nom_carte) for e in a[quoi] if not cote or e.get("cote") == cote]
+    return Response(cv.chaleur_png(locs, minimap(info), info, COULEURS[quoi]), media_type="image/png", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/api/historique")

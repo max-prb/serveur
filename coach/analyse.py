@@ -56,11 +56,13 @@ def analyser(match, puuid, callouts=()):
     taille = {}
     for p in joueurs:
         taille[p["team"]] = taille.get(p["team"], 0) + 1
+    agents = {p["puuid"]: p["character"] for p in joueurs}
     rounds, morts, kills, highlights = [], [], [], []
     for n, r in enumerate(match["rounds"]):
         stats = r["player_stats"]
         evenements = sorted((k for s in stats for k in s["kill_events"]), key=lambda k: k["kill_time_in_round"])
         mes_stats = next((s for s in stats if s["player_puuid"] == puuid), None)
+        armes = {s["player_puuid"]: ((s.get("economy") or {}).get("weapon") or {}).get("name") or "?" for s in stats}  # arme achetée ce round
         eco_moi = (mes_stats or {}).get("economy") or {}
         eco_equipe = [s["economy"]["loadout_value"] for s in stats  # tes coéquipiers seulement, pour comparer ton achat au leur
                       if s["player_team"] == equipe and s["player_puuid"] != puuid and s.get("economy")]
@@ -74,7 +76,8 @@ def analyser(match, puuid, callouts=()):
             if k.get("killer_puuid") == puuid and k["victim_puuid"] != puuid:
                 info["kills"] += 1
                 kills.append({"round": n + 1, "temps": k["kill_time_in_round"] / 1000, "temps_match": k["kill_time_in_match"] / 1000,
-                              "victime": k["victim_display_name"],
+                              "victime": k["victim_display_name"], "victime_agent": agents.get(k["victim_puuid"], "?"),
+                              "victime_arme": armes.get(k["victim_puuid"], "?"), "cote": info["cote"],
                               "arme": k.get("damage_weapon_name") or "?", "loc": k["victim_death_location"],
                               "lieu": lieu(k["victim_death_location"], callouts), "premier_sang": i == 0})
             if k["victim_puuid"] == puuid:
@@ -85,6 +88,7 @@ def analyser(match, puuid, callouts=()):
                               and 0 <= e["kill_time_in_round"] - k["kill_time_in_round"] <= ECHANGE_MS for e in evenements)
                 mort = {"round": n + 1, "temps": k["kill_time_in_round"] / 1000, "temps_match": k["kill_time_in_match"] / 1000,
                         "tueur": k.get("killer_display_name") or "?", "arme": k.get("damage_weapon_name") or "?",
+                        "tueur_agent": agents.get(k.get("killer_puuid"), "?"),
                         "loc": k["victim_death_location"], "lieu": lieu(k["victim_death_location"], callouts),
                         "premiere": i == 0, "echangee": echange, "isolee": proche is None or proche > ISOLE,
                         "coequipiers_vivants": len(vivants), "cote": info["cote"], "achat": info["achat"]}
@@ -121,8 +125,21 @@ def analyser(match, puuid, callouts=()):
         "morts_par_lieu": compte(morts, "lieu"), "kills_par_lieu": compte(kills, "lieu"), "kills_par_arme": compte(kills, "arme"),
         "morts_par_cote": compte(morts, "cote"), "achats": par_achat, "desynchro": desynchro, "argent_garde": argent_garde,
         "depense_moyenne": round(moi["economy"]["spent"]["average"]), "rounds": rounds, "morts": morts, "kills": kills,
-        "highlights": highlights,
+        "highlights": highlights, "lobby": lobby(joueurs, puuid, nb_rounds),
     }
+
+
+def lobby(joueurs, puuid, nb_rounds):
+    """Moyennes des 9 autres joueurs de la partie : des joueurs de ton niveau, avec les mêmes conditions."""
+    autres = [p for p in joueurs if p["puuid"] != puuid]
+    somme = lambda f: sum(f(p) or 0 for p in autres)
+    tirs = somme(lambda p: p["stats"].get("headshots")) + somme(lambda p: p["stats"].get("bodyshots")) + somme(lambda p: p["stats"].get("legshots"))
+    morts = max(1, somme(lambda p: p["stats"]["deaths"]))
+    n, r = max(1, len(autres)), max(1, nb_rounds)
+    return {"hs": round(100 * somme(lambda p: p["stats"].get("headshots")) / tirs, 1) if tirs else None,
+            "adr": round(somme(lambda p: p.get("damage_made")) / n / r), "acs": round(somme(lambda p: p["stats"]["score"]) / n / r),
+            "kd": round(somme(lambda p: p["stats"]["kills"]) / morts, 2),
+            "kda": round((somme(lambda p: p["stats"]["kills"]) + somme(lambda p: p["stats"]["assists"])) / morts, 2)}
 
 
 MULTI = {3: "3K", 4: "4K", 5: "ACE"}
@@ -197,6 +214,34 @@ def carte_png(analyse, minimap, info):
             x, y = vers_image(e["loc"], info, 1024)
             d.ellipse((x - 11, y - 11, x + 11, y + 11), fill=couleur + (230,), outline=(255, 255, 255, 255), width=2)
             d.text((x - 6, y - 7), str(e["round"]), fill=(9, 9, 11, 255))
+    tampon = io.BytesIO()
+    fond.convert("RGB").save(tampon, "PNG", optimize=True)
+    return tampon.getvalue()
+
+
+def chaleur_png(locs, minimap, info, couleur, taille=1024):
+    """Carte de chaleur sur la vraie minimap : plus la couleur est dense, plus il y a d'événements à cet endroit."""
+    from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
+    img = ImageEnhance.Brightness(Image.open(io.BytesIO(minimap)).convert("RGBA").resize((taille, taille))).enhance(0.75)
+    fond = Image.new("RGBA", img.size, (9, 9, 11, 255))
+    fond.alpha_composite(img)
+    r = taille // 28
+    tache = Image.new("L", (4 * r, 4 * r), 0)
+    ImageDraw.Draw(tache).ellipse((r, r, 3 * r, 3 * r), fill=70)
+    tache = tache.filter(ImageFilter.GaussianBlur(r / 2))
+    densite = Image.new("L", img.size, 0)
+    points = [vers_image(loc, info, taille) for loc in locs]
+    for x, y in points:
+        boite = (int(x) - 2 * r, int(y) - 2 * r, int(x) + 2 * r, int(y) + 2 * r)
+        densite.paste(ImageChops.add(densite.crop(boite), tache), boite)
+    haut = densite.getextrema()[1] or 1
+    alpha = densite.point(lambda v: min(255, int(v * 230 / haut)))
+    calque = Image.new("RGBA", img.size, couleur + (0,))
+    calque.putalpha(alpha)
+    fond.alpha_composite(calque)
+    d = ImageDraw.Draw(fond)
+    for x, y in points:  # chaque événement, en petit, pour voir le détail
+        d.ellipse((x - 3, y - 3, x + 3, y + 3), fill=(237, 237, 237, 200))
     tampon = io.BytesIO()
     fond.convert("RGB").save(tampon, "PNG", optimize=True)
     return tampon.getvalue()

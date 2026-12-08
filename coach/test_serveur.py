@@ -104,13 +104,21 @@ def test_historique_et_stats(monkeypatch, tmp_path):
     appels = []
     def henrik(chemin, **p):
         appels.append(p.get("page"))
-        return pages.get(p["page"], []) if "stored-matches" in chemin else {"current": {"tier": {"name": "Platinum 1"}}}
+        if "stored-matches" in chemin:
+            return pages.get(p["page"], [])
+        if "mmr-history" in chemin:
+            return [{"match_id": "id-1", "date_raw": 1796000000, "elo": 1547, "currenttierpatched": "Platinum 1", "ranking_in_tier": 47,
+                     "mmr_change_to_last_game": 18, "map": {"name": "Ascent"}}]
+        if "v2/match" in chemin:
+            raise RuntimeError("pas dans ce test")
+        return {"current": {"tier": {"name": "Platinum 1"}}}
     monkeypatch.setattr(serveur, "henrik", henrik)
     h = serveur.synchroniser(tout=True)
-    assert len(h["parties"]) == 5 and h["complet"] and appels == [1, 2, 3, None]
+    assert len(h["parties"]) == 5 and h["complet"] and appels[:3] == [1, 2, 3]
+    assert h["rr"]["id-1"]["delta"] == 18 and h["rr"]["id-1"]["elo"] == 1547
     appels.clear()
-    serveur.synchroniser()  # rien de neuf : une seule page demandée
-    assert appels == [1, None]
+    serveur.synchroniser()  # rien de neuf : une seule page demandée (puis rang, RR et détails)
+    assert appels.count(1) == 1 and 2 not in appels
 
     maintenant = serveur.datetime.datetime(2026, 12, 8, 21, tzinfo=serveur.datetime.timezone.utc).timestamp()
     parties = list(h["parties"].values())
@@ -124,3 +132,22 @@ def test_historique_et_stats(monkeypatch, tmp_path):
     assert s["total"]["parties"] == 1 and s["choix"]["modes"] == ["competitive", "deathmatch", "swiftplay", "unrated"]
     assert s["rang"]["current"]["tier"]["name"] == "Platinum 1"
     assert client.get("/api/historique", params={"periode": "tout"}).json()[0]["id"] == "id-1"
+
+
+def test_progres_analyse_et_cartes(monkeypatch, tmp_path):
+    monkeypatch.setattr(serveur, "DONNEES", tmp_path)
+    a = serveur.cv.analyser(tv.match(), tv.MOI, tv.CALLOUTS)
+    for i, debut in enumerate((time.time() - 10 * 86400, time.time() - 3600)):
+        serveur.ecrire_details(a | {"match": f"{i}1111111-2222-3333-4444-555555555555", "debut": debut})
+    p = client.get("/api/progres").json()
+    assert p["objectif"]["cle"] == "premieres_morts" and len(p["suivi"]["parties"]) >= 1 and p["entrainement"]
+    assert client.get("/api/progres").json()["objectif"] == p["objectif"]  # garde le même objectif toute la semaine
+    assert client.get("/api/analyse", params={"periode": "7j"}).json()["parties"] == 1
+    c = client.get("/api/cartes", params={"periode": "tout"}).json()
+    assert c[0]["nom"] == "Ascent" and c[0]["parties"] == 2 and c[0]["total_morts"] == 4
+    assert client.get("/api/cartes", params={"periode": "tout", "cote": "défense"}).json()[0]["total_morts"] == 0  # 3 rounds : tous en attaque
+    tampon = io.BytesIO(); Image.new("RGB", (64, 64), "gray").save(tampon, "PNG")
+    monkeypatch.setattr(serveur, "cartes_valorant", lambda: {"ascent": {"uuid": "u", "xMultiplier": 1e-4, "xScalarToAdd": .5, "yMultiplier": -1e-4, "yScalarToAdd": .5}})
+    monkeypatch.setattr(serveur, "minimap", lambda info: tampon.getvalue())
+    assert client.get("/api/chaleur/Ascent.png", params={"periode": "tout", "cote": "attaque"}).content[:4] == b"\x89PNG"
+    assert client.get("/api/chaleur/Ascent.png", params={"quoi": "rien"}).status_code == 400

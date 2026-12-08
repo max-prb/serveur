@@ -51,6 +51,9 @@ ol.exos{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px}o
 @media (max-width:900px){.chaleur{grid-template-columns:1fr}}
 .case{display:flex;gap:10px;align-items:center;font-size:13px;margin:8px 0;cursor:pointer}.case input{accent-color:var(--accent);width:16px;height:16px}
 td:has(.jauge){white-space:nowrap}
+.phases-jauge{position:relative;display:flex;gap:2px;height:8px;margin:16px 0 6px}.phases-jauge i{border-radius:4px;opacity:.55}
+.phases-jauge span{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:var(--text);border:3px solid var(--card);transform:translate(-50%,-50%)}
+ul.raisons{margin:12px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
 .actions{display:flex;gap:12px;margin-top:8px}
 .clip div.txt{padding:12px 14px}.clip b{font-weight:500}.clip p{margin:4px 0 0;font-size:12px;color:var(--muted)}
 main{padding:32px 32px 64px;min-width:0;max-width:1280px}
@@ -207,8 +210,10 @@ function courbe(id, pts, val, o) {
     ${ticks.map(v => `<line x1="${g}" x2="${L - d}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" /><text x="${g - 8}" y="${y(v) + 4}" text-anchor="end" fill="var(--dim)" font-size="11">${esc((o.etiquette || (v => nb(Math.round(v * 100) / 100)))(v))}</text>`).join("")}
     <text x="${g}" y="${H - 8}" fill="var(--dim)" font-size="11">${esc(o.gauche)}</text><text x="${L - d}" y="${H - 8}" text-anchor="end" fill="var(--dim)" font-size="11">${esc(o.droite)}</text>
     <line class="repere" y1="${h}" y2="${H - b}" stroke="var(--line2)" visibility="hidden"/>
-    <path d="${ligne}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-    ${pts.length <= 40 ? pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(val(p))}" r="4" fill="var(--accent)" stroke="var(--card)" stroke-width="2"/>`).join("") : ""}
+    ${o.couleur ? pts.slice(1).map((p, i) => `<path d="M${x(i).toFixed(1)},${y(val(pts[i])).toFixed(1)}L${x(i + 1).toFixed(1)},${y(val(p)).toFixed(1)}" stroke="${o.couleur(p)}" stroke-width="2.5" stroke-linecap="round"/>`).join("")
+      : `<path d="${ligne}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`}
+    ${pts.length <= 40 ? pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(val(p))}" r="4" fill="${o.couleur ? o.couleur(p) : "var(--accent)"}" stroke="var(--card)" stroke-width="2"/>`).join("") : ""}
+    ${o.curseur ? `<circle cx="${x(pts.length - 1)}" cy="${y(val(pts.at(-1)))}" r="7" fill="none" stroke="var(--text)" stroke-width="2"/>` : ""}
     ${pts.map((p, i) => `<rect data-i="${i}" data-cy="${y(val(p))}" x="${x(i) - pas / 2}" y="0" width="${pas}" height="${H}" fill="transparent"/>`).join("")}
   </svg><div class="bulle" hidden></div></div>`;
 }
@@ -406,6 +411,7 @@ async function vueProgres() {
           : `<p class="sous">Il faut quelques parties détaillées pour choisir un objectif : joue, le coach les récupère toutes seules.</p>`}</div>
       <div class="carte"><h2>Ton entraînement</h2><ol class="exos">${p.entrainement.map(x => `<li>${esc(x.exercice)}<small>${esc(x.pour)}${x.ecart != null ? ` · ${x.ecart} % sous ton niveau` : ""}</small></li>`).join("")}</ol></div>
     </div>
+    ${courbeProgression(p.phases)}
     <div class="carte grille"><h2>Toi et les joueurs de ton niveau</h2><p class="sous" style="margin:0 0 12px">Comparé aux 9 autres joueurs de tes parties : ils ont ton rang, jouent sur les mêmes cartes, au même moment.</p>
       <div style="overflow-x:auto"><table><thead><tr><th></th><th class="num">Toi</th><th class="num">Ton niveau</th><th>Écart</th></tr></thead><tbody>
       ${p.comparaison.map(m => `<tr><td>${esc(m.nom)}</td><td class="num">${fmt(m.moi, m.suffixe)}</td><td class="num">${m.niveau == null ? "–" : fmt(m.niveau, m.suffixe)}</td>
@@ -424,6 +430,32 @@ async function vueProgres() {
           <small class="sous" style="display:block;margin:2px 0 0">${esc(b.texte.split("\n").slice(1).join(" "))}</small></td></tr>`).join("")}</tbody></table>
         <p class="legende">À la fin de chaque session (1 h 30 sans partie), le bilan arrive aussi sur ton téléphone.</p>` : `<p class="sous">Aucune session pour l'instant.</p>`}</div>`;
   brancherCourbes();
+}
+
+// La progression n'est pas linéaire : des phases de progression, de stagnation et de régression
+const PHASES = { progression: ["Progression", "var(--teal)"], stagnation: ["Stagnation", "var(--dim)"], "régression": ["Régression", "#f08a8d"] };
+function courbeProgression(f) {
+  if (!f) return `<div class="carte grille"><h2>Ta courbe de progression</h2><p class="sous">Elle apparaît après 8 parties (classées, non classées, Premier ou Swiftplay).</p></div>`;
+  const pts = f.points.slice(-150), [nom, coul] = PHASES[f.etat], pos = Math.round((f.score + 1) * 50);
+  const duree = n => `${n} partie${n > 1 ? "s" : ""}`;
+  return `<div class="carte grille"><h2>Ta courbe de progression</h2>
+    <p class="sous" style="margin:0 0 12px">On progresse par paliers : des moments où ça monte, des moments où ça stagne, parfois où ça redescend.
+      La courbe monte d'un cran à chaque victoire et descend d'un cran à chaque défaite. Le rond blanc, c'est toi aujourd'hui.</p>
+    ${courbe("phases", pts, x => x.niveau, { aria: "Ta courbe de progression, colorée par phase", zero: false, curseur: true,
+      couleur: x => PHASES[x.etat][1], gauche: jourCourt(pts[0].debut), droite: jourCourt(pts.at(-1).debut), etiquette: v => (v > 0 ? "+" : "") + Math.round(v),
+      bulle: x => `<b style="color:${PHASES[x.etat][1]}">${PHASES[x.etat][0]}</b>${x.victoire ? "Victoire" : "Défaite"} · ${esc(x.carte)} · ${esc(x.agent)} · ${jourCourt(x.debut)}` })}
+    <p class="legende">${Object.values(PHASES).map(([n, c]) => `<span style="color:${c}">●</span> ${n}`).join(" · ")}</p>
+    <div class="grille deux" style="margin-top:8px">
+      <div><h2>Où tu en es</h2>
+        <p style="font-size:20px;margin:0;color:${coul}">${nom} <span class="sous" style="font-size:13px">depuis ${duree(f.depuis)}</span></p>
+        <div class="phases-jauge" role="meter" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="${Math.round(f.score * 100)}" aria-label="Ta forme : ${nom}">
+          <i style="flex:40;background:#f08a8d"></i><i style="flex:20;background:var(--dim)"></i><i style="flex:40;background:var(--teal)"></i><span style="left:${pos}%"></span></div>
+        <div class="ligne" style="justify-content:space-between;font-size:12px;color:var(--dim)"><span>Régression</span><span>Stagnation</span><span>Progression</span></div>
+        <ul class="raisons">${f.raisons.map(r => `<li>${esc(r)}</li>`).join("")}</ul></div>
+      <div><h2>Tes phases</h2><table><tbody>${f.phases.slice(-6).reverse().map(x => `<tr><td><span style="color:${PHASES[x.etat][1]}">●</span> ${PHASES[x.etat][0]}</td>
+        <td class="num">${duree(x.parties)}</td><td class="num sous" style="margin:0">${jourCourt(x.debut)}${x.fin - x.debut > 86400 ? " → " + jourCourt(x.fin) : ""}</td></tr>`).join("")}</tbody></table>
+        <p class="legende">Ta forme est calculée sur tes 8 dernières parties : victoires et défaites, la série en cours (gagnée ou perdue), et ton ACS comparé à d'habitude.</p></div>
+    </div></div>`;
 }
 
 // ---------- Cartes de chaleur sur les vraies minimaps ----------

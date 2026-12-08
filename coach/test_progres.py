@@ -68,6 +68,20 @@ def partie(i, debut, victoire=True, points=5000):
     return {"id": f"p{i}", "debut": debut, "victoire": victoire, "rounds": 20, "points": points, "k": 15, "d": 15}
 
 
+def test_phases_de_progression():
+    h = 3600
+    gagne = lambda i, v, pts=5000: {"id": f"p{i}", "debut": i * h, "victoire": v, "rounds": 20, "points": pts, "carte": "Ascent", "agent": "Jett"}
+    # 10 parties à moitié gagnées (stagnation), 6 victoires de suite (progression), puis 5 défaites (régression)
+    l = [gagne(i, i % 2 == 0) for i in range(10)] + [gagne(10 + i, True, 5600) for i in range(6)] + [gagne(16 + i, False, 4200) for i in range(5)]
+    assert progres.series([True, True, False, True]) == [2, -1, 1]
+    r = progres.phases(l, maintenant=21 * h)
+    # au sommet, 3 défaites : on plafonne ; à la 4e, on redescend
+    assert [(x["etat"], x["parties"]) for x in r["phases"]] == [("stagnation", 11), ("progression", 5), ("stagnation", 3), ("régression", 2)]
+    assert r["points"][-1]["niveau"] == 0 + 6 - 5 and r["etat"] == "régression" and r["score"] < -0.2
+    assert "5 défaites de suite, juste après 6 victoires de suite." in r["raisons"][1]
+    assert progres.phases(l[:5]) is None  # pas assez de parties
+
+
 def test_sessions_et_bilan():
     h = 3600
     l = [partie(1, 0), partie(2, 0.8 * h), partie(3, 1.6 * h, False, 3500), partie(4, 2.4 * h, False, 3500), partie(5, 3.2 * h, False, 3000),

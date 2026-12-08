@@ -157,7 +157,8 @@ def test_progres_analyse_et_cartes(monkeypatch, tmp_path):
         serveur.ecrire_details(a | {"match": f"{i}1111111-2222-3333-4444-555555555555", "debut": debut})
     p = client.get("/api/progres").json()
     assert p["objectif"]["cle"] == "premieres_morts" and len(p["suivi"]["parties"]) >= 1 and p["entrainement"]
-    assert client.get("/api/progres").json()["objectif"] == p["objectif"]  # garde le même objectif toute la semaine
+    assert client.get("/api/progres").json()["objectif"] == p["objectif"]
+    assert p["phases"] is None  # pas d'historique dans ce test : pas de courbe  # garde le même objectif toute la semaine
     assert client.get("/api/analyse", params={"periode": "7j"}).json()["parties"] == 1
     c = client.get("/api/cartes", params={"periode": "tout"}).json()
     assert c[0]["nom"] == "Ascent" and c[0]["parties"] == 2 and c[0]["total_morts"] == 4

@@ -223,6 +223,81 @@ def entrainement(details, economie_=None):
         + [{"pour": "Routine", "ecart": None, "exercice": GENERAL[0]}]
 
 
+FENETRE = 8   # parties regardées pour situer ta forme
+SEUIL = 0.2    # au-dessus : progression ; en dessous de -SEUIL : régression ; entre les deux : stagnation
+
+
+def series(victoires):
+    """[(+3), (-5), (+1)…] : séries de victoires (positif) et de défaites (négatif), dans l'ordre."""
+    out = []
+    for v in victoires:
+        if out and (out[-1] > 0) == v:
+            out[-1] += 1 if v else -1
+        else:
+            out.append(1 if v else -1)
+    return out
+
+
+def forme(liste, avant):
+    """Score de -1 (régression) à +1 (progression) sur les dernières parties : bilan V/D, série en cours, ACS comparé à d'habitude."""
+    bilan = sum(1 if p["victoire"] else -1 for p in liste) / len(liste)
+    serie = max(-1, min(1, series([p["victoire"] for p in liste])[-1] / 6))  # 6 de suite : le maximum
+    acs = lambda l: sum(p["points"] for p in l) / max(1, sum(p["rounds"] for p in l))
+    jeu = max(-1, min(1, 5 * (acs(liste) / acs(avant) - 1))) if avant and acs(avant) else 0  # ±20 % d'ACS : le maximum
+    return round(0.4 * bilan + 0.4 * serie + 0.2 * jeu, 2), {"bilan": bilan, "serie": serie, "jeu": jeu}
+
+
+def etat(score):
+    return "progression" if score > SEUIL else "régression" if score < -SEUIL else "stagnation"
+
+
+def phases(parties, maintenant=None):
+    """Ta courbe de progression : niveau cumulé (victoires − défaites) partie par partie, découpé en phases de
+    progression, stagnation et régression ; et où tu en es maintenant, avec les raisons."""
+    l = sorted((p for p in parties if p.get("rounds") and p.get("victoire") is not None), key=lambda p: p["debut"])
+    if len(l) < FENETRE:
+        return None
+    pts, niveau = [], 0
+    for i, p in enumerate(l):
+        niveau += 1 if p["victoire"] else -1
+        score = forme(l[max(0, i - FENETRE + 1):i + 1], l[max(0, i - 60):max(0, i - FENETRE + 1)])[0] if i >= 4 else 0
+        pts.append({"id": p["id"], "debut": p["debut"], "carte": p["carte"], "agent": p["agent"], "victoire": p["victoire"],
+                    "niveau": niveau, "score": score, "etat": etat(score)})
+    # une phase de moins de 3 parties n'en est pas une : elle prend l'état de la précédente
+    morceaux = []
+    for x in pts:
+        if morceaux and morceaux[-1][0]["etat"] == x["etat"]:
+            morceaux[-1].append(x)
+        else:
+            morceaux.append([x])
+    for i in range(1, len(morceaux) - 1):  # la dernière reste : c'est là où tu es maintenant
+        if len(morceaux[i]) < 3:
+            for x in morceaux[i]:
+                x["etat"] = morceaux[i - 1][0]["etat"]
+    liste_phases = []
+    for x in pts:
+        if liste_phases and liste_phases[-1]["etat"] == x["etat"]:
+            liste_phases[-1]["parties"] += 1
+            liste_phases[-1]["fin"] = x["debut"]
+        else:
+            liste_phases.append({"etat": x["etat"], "parties": 1, "debut": x["debut"], "fin": x["debut"]})
+    # où tu en es : sur les 10 dernières parties, comparées aux 50 d'avant
+    score, d = forme(l[-FENETRE:], l[-60:-FENETRE])
+    s = series([p["victoire"] for p in l])
+    maintenant = maintenant or time.time()
+    semaine = sum(maintenant - p["debut"] < 7 * 86400 for p in l)
+    v = sum(p["victoire"] for p in l[-FENETRE:])
+    raisons = [f"{v} victoires et {FENETRE - v} défaites sur tes {FENETRE} dernières parties."]
+    raisons.append(f"En ce moment : {abs(s[-1])} {'victoire' if s[-1] > 0 else 'défaite'}{'s' if abs(s[-1]) > 1 else ''} de suite"
+                   + (f", juste après {abs(s[-2])} {'victoires' if s[-2] > 0 else 'défaites'} de suite." if len(s) > 1 and abs(s[-2]) >= 3 else "."))
+    if abs(d["jeu"]) >= 0.15:  # moins de 3 % d'écart : pas la peine d'en parler
+        raisons.append(f"Ton ACS est {'au-dessus' if d['jeu'] > 0 else 'en dessous'} de ton habitude ({'+' if d['jeu'] > 0 else ''}{round(d['jeu'] * 20)} %).")
+    raisons.append(f"{semaine} partie{'s' if semaine > 1 else ''} ces 7 derniers jours"
+                   + (" : en jouant peu, la courbe bouge lentement." if semaine < 5 else "."))
+    return {"points": pts, "phases": liste_phases, "score": score, "etat": etat(score), "raisons": raisons,
+            "depuis": liste_phases[-1]["parties"], "detail": d}
+
+
 PAUSE = 45 * 60  # plus de 45 min sans partie : nouvelle session
 
 

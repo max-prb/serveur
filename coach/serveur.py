@@ -746,7 +746,7 @@ def api_progres():
     s = progres.sessions(h["parties"].values())
     return {"objectif": o, "suivi": progres.suivi(o, [a for a in details if a["debut"] >= o["depuis"]]) if o else None,
             "entrainement": progres.entrainement(recents, progres.economie(recents)), "comparaison": progres.comparaison(recents),
-            "base": len(recents), "rr": rr, "sessions": [progres.bilan_session(x, rr) for x in reversed(s[-5:])]}
+            "base": len(recents), "rr": rr, "phases": progres.phases(h["parties"].values()), "sessions": [progres.bilan_session(x, rr) for x in reversed(s[-5:])]}
 
 
 @app.get("/api/analyse")

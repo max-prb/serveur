@@ -44,6 +44,8 @@ case "${1:-}" in
     case "${2:-}" in reboot|poweroff|suspend) systemctl "$2" ;; *) non "${2:-}" ;; esac ;;
   eco)
     case "${2:-}" in on|off) eco "$2" ;; restaurer) [ "$(cat /etc/homelab/eco 2>/dev/null)" = on ] && eco on; true ;; *) non "${2:-}" ;; esac ;;
+  rgb)  # rgb.py vérifie lui-même ses arguments (groupes et couleur)
+    python3 "$(dirname "$0")/rgb.py" "${@:2}" ;;
   maj)
     systemctl is-active -q homelab-maj && non "mise à jour déjà en cours"
     systemd-run --unit=homelab-maj --collect bash -c \

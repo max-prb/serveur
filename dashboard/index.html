@@ -113,6 +113,11 @@ tbody tr:hover td{background:#ededed05}
 .switch input:checked{background:var(--accent);border-color:var(--accent)}
 .switch input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--text);transition:transform .18s var(--ease)}
 .switch input:checked::after{transform:translateX(16px);background:var(--accent-ink)}
+.rgb-ligne{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.rgb-ligne .grow{flex:1;min-width:0}
+.rgb-ligne b{display:block;font-weight:500}.rgb-ligne .small{display:block}
+.rgb-ligne input[type=color]{width:36px;height:28px;padding:2px;border:1px solid var(--line-2);border-radius:8px;background:var(--bg);cursor:pointer}
+.rgb-ligne input:disabled{opacity:.4;cursor:not-allowed}
+button.lien{background:none;border:0;padding:0;color:var(--text);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font:inherit}
 
 /* indicateurs : une bande d'instruments, séparés par des filets */
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
@@ -314,6 +319,11 @@ tbody tr:hover td{background:#ededed05}
         <div class="card-head"><h2>Mode éco</h2><span class="switch"><input type="checkbox" role="switch" id="eco" aria-label="Mode éco"></span></div>
         <p class="note">Cartes graphiques limitées à 60 % et processeur sans turbo : moins de chaleur, de bruit et d'électricité. Anna répond un peu plus lentement.</p>
         <p class="note" id="eco-msg" role="status"></p>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Lumières RGB</h2><button class="btn" id="rgb-off" type="button">Tout éteindre</button></div>
+        <div id="rgb-groupes"></div>
+        <p class="note" id="rgb-msg" role="status"></p>
       </div>
       <div class="card">
         <div class="card-head"><h2>Mises à jour</h2><span class="pill ok" id="maj-etat">à jour</span></div>
@@ -590,6 +600,7 @@ async function refreshSysteme() {
   ].map(([n, v, ok]) => `<a class="item" href="#systeme"><span class="dot ${ok ? 'active' : 'activating'}"></span><span class="grow">${n}</span><span class="small">${v}</span></a>`).join('');
   if (vue !== 'systeme') return;
   $('eco').checked = sys.eco;
+  afficherRgb(sys.rgb);
   $('maj-etat').textContent = sys.maj_en_cours ? 'en cours…' : sys.redemarrage ? 'redémarrage conseillé' : 'à jour';
   $('maj-etat').className = 'pill ' + (sys.maj_en_cours || sys.redemarrage ? 'warn' : 'ok');
   $('maj-btn').disabled = sys.maj_en_cours;
@@ -692,6 +703,37 @@ $('eco').onchange = async e => {
   $('eco-msg').textContent = r.ok ? (e.target.checked ? 'Mode éco activé.' : 'Pleine puissance.') : 'Échec : ' + r.sortie;
   refreshSysteme();
 };
+// Lumières RGB : un interrupteur et une couleur par groupe ; OpenRGB fait le travail (rgb.py, en root)
+const RGB_NOMS = {'carte-mere': 'Carte mère', ventilateurs: 'Ventilateurs', 'carte-graphique': 'Carte graphique'};
+let rgbVu = '';
+function afficherRgb(r) {
+  const cle = JSON.stringify(r);
+  if (cle === rgbVu) return;  // ne pas redessiner pendant qu'on choisit une couleur
+  rgbVu = cle;
+  $('rgb-off').hidden = !r;
+  if (!r) {
+    $('rgb-groupes').innerHTML = `<p class="note">OpenRGB n'a pas encore cherché les lumières de ce serveur : lance « sudo bash ~/serveur/dashboard/ameliorations.sh ».</p>`;
+    return;
+  }
+  $('rgb-groupes').innerHTML = Object.entries(RGB_NOMS).map(([g, nom]) => {
+    const e = r.etat[g], trouves = r.groupes[g];
+    return `<div class="rgb-ligne"><div class="grow"><b>${nom}</b><span class="small">${trouves.length ? esc(trouves.join(' · ')) : 'rien de trouvé'}</span></div>
+      <input type="color" data-rgb-couleur="${g}" value="#${e.couleur.toLowerCase()}" aria-label="Couleur : ${nom}" ${trouves.length ? '' : 'disabled'}>
+      <span class="switch"><input type="checkbox" role="switch" data-rgb="${g}" aria-label="${nom} allumée" ${e.allume ? 'checked' : ''} ${trouves.length ? '' : 'disabled'}></span></div>`;
+  }).join('') + `<p class="note">Rien ne s'allume ou un ventilateur est dans le mauvais groupe ? <button class="lien" id="rgb-chercher" type="button">Chercher à nouveau</button></p>`;
+  const envoyer = async (groupe, actif, couleur) => {
+    $('rgb-msg').textContent = 'Application… (quelques secondes)';
+    const res = await api('/api/rgb', {groupe, actif, couleur});
+    $('rgb-msg').textContent = res.ok ? '' : 'Échec : ' + res.sortie;
+    rgbVu = ''; afficherRgb(res.rgb);
+  };
+  document.querySelectorAll('[data-rgb]').forEach(c => c.onchange = () =>
+    envoyer(c.dataset.rgb, c.checked, document.querySelector(`[data-rgb-couleur="${c.dataset.rgb}"]`).value.slice(1)));
+  document.querySelectorAll('[data-rgb-couleur]').forEach(c => c.onchange = () => envoyer(c.dataset.rgbCouleur, true, c.value.slice(1)));
+  $('rgb-chercher').onclick = () => envoyer('detecter', false, '000000');
+}
+$('rgb-off').onclick = () => { $('rgb-msg').textContent = 'Application…'; api('/api/rgb', {groupe: 'tout', actif: false, couleur: '000000'})
+  .then(res => { $('rgb-msg').textContent = res.ok ? 'Tout est éteint.' : 'Échec : ' + res.sortie; rgbVu = ''; afficherRgb(res.rgb); }); };
 $('maj-btn').onclick = async () => { const r = await api('/api/maj', {}); if (!r.ok) alert(r.sortie); setTimeout(refreshSysteme, 1500); };
 $('ntfy-test').onclick = async () => {
   const r = await api('/api/alerte-test', {});

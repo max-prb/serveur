@@ -319,7 +319,16 @@ def systeme():
             "redemarrage": Path("/run/reboot-required").exists(),
             "journal_maj": admin("maj-journal").stdout[-4000:],
             "ntfy": f"{NTFY}/{r['ntfy']}", "prix_kwh": r["prix_kwh"], "kwh_jour": kwh_jour(),
-            "sauvegarde": age_sauvegarde()}
+            "sauvegarde": age_sauvegarde(), "rgb": rgb()}
+
+
+def rgb():
+    """Lumières RGB : l'état choisi et ce qu'OpenRGB a trouvé dans chaque groupe (écrits par rgb.py, lisibles par tous)."""
+    etat, app = Path("/etc/homelab/rgb.json"), Path("/etc/homelab/rgb-appareils.json")
+    if not app.exists():
+        return None
+    defaut = {g: {"allume": True, "couleur": "FFFFFF"} for g in ("carte-mere", "ventilateurs", "carte-graphique")}
+    return {"etat": defaut | (json.loads(etat.read_text()) if etat.exists() else {}), "groupes": json.loads(app.read_text())["groupes"]}
 
 
 # ---------- IA (Ollama) ----------
@@ -712,6 +721,15 @@ class Handler(BaseHTTPRequestHandler):
         r = admin("eco", "on" if d["actif"] else "off")
         self.json({"ok": r.returncode == 0, "sortie": r.stderr[-2000:]})
 
+    def post_rgb(self, d):
+        if d.get("groupe") == "detecter":
+            r = admin("rgb", "detecter", timeout=150)
+        else:
+            if d.get("groupe") not in ("carte-mere", "ventilateurs", "carte-graphique", "tout") or not re.fullmatch(r"[0-9A-Fa-f]{6}", str(d.get("couleur", ""))):
+                return self.send(400)
+            r = admin("rgb", "appliquer", d["groupe"], "on" if d.get("actif") else "off", d["couleur"], timeout=150)
+        self.json({"ok": r.returncode == 0, "sortie": r.stderr[-2000:], "rgb": rgb()})
+
     def post_maj(self, d):
         r = admin("maj")
         self.json({"ok": r.returncode == 0, "sortie": r.stderr[-2000:]})
@@ -789,7 +807,7 @@ GET_ROUTES = {
 }
 POST_ROUTES = {
     "/api/wifi": Handler.post_wifi, "/api/service": Handler.post_service, "/api/journal": Handler.post_journal,
-    "/api/alimentation": Handler.post_alimentation, "/api/eco": Handler.post_eco, "/api/maj": Handler.post_maj,
+    "/api/alimentation": Handler.post_alimentation, "/api/eco": Handler.post_eco, "/api/rgb": Handler.post_rgb, "/api/maj": Handler.post_maj,
     "/api/sauvegarde": Handler.post_sauvegarde,
     "/api/reglages": Handler.post_reglages, "/api/commande": Handler.post_commande, "/api/tuer": Handler.post_tuer,
     "/api/ia": Handler.post_ia, "/api/alerte-test": Handler.post_alerte_test,

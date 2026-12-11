@@ -3,14 +3,15 @@ import json, os, socket, subprocess, sys, tempfile, threading, time, unittest, u
 from pathlib import Path
 
 HERE = Path(__file__).parent
-PORT, FAKE_TTYD = 18080, 17681
+PORT = 18080
+FAKE_TTYD = os.path.join(tempfile.mkdtemp(), "ttyd.sock")
 os.environ.setdefault("HL_CONF", tempfile.mkdtemp())  # jamais les vrais réglages pendant les tests
 
 
 def fake_ttyd():
     """Faux ttyd : répond 101 à un websocket puis renvoie tout ce qu'il reçoit."""
-    srv = socket.socket(); srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    srv.bind(("127.0.0.1", FAKE_TTYD)); srv.listen()
+    srv = socket.socket(socket.AF_UNIX)
+    srv.bind(FAKE_TTYD); srv.listen()
     def handle(c):
         req = b""
         while b"\r\n\r\n" not in req:
@@ -51,11 +52,15 @@ class T(unittest.TestCase):
         cls.bin = tempfile.mkdtemp()
         for nom, contenu in (("nmcli", FAKE_NMCLI), ("admin", FAKE_ADMIN)):
             Path(cls.bin, nom).write_text(contenu); Path(cls.bin, nom).chmod(0o755)
-        env = dict(os.environ, HL_PASS='m"p\\ass', HL_PORT=str(PORT), HL_TTYD_PORT=str(FAKE_TTYD),
+        env = dict(os.environ, HL_PASS='m"p\\ass', HL_PORT=str(PORT), HL_TTYD=FAKE_TTYD,
                    HL_ADMIN=str(Path(cls.bin, "admin")), HL_OLLAMA="http://127.0.0.1:1", HL_NTFY="http://127.0.0.1:1",
                    PATH=cls.bin + os.pathsep + os.environ["PATH"])
         cls.p = subprocess.Popen([sys.executable, str(HERE / "server.py")], env=env)
         time.sleep(0.8)
+        cls.connexion()
+
+    @classmethod
+    def connexion(cls):
         # le cookie est posé sur la réponse 303 : on le relit sans suivre la redirection
         conn = socket.create_connection(("127.0.0.1", PORT))
         body = b"password=m%22p%5Cass"
@@ -99,6 +104,17 @@ class T(unittest.TestCase):
         s = json.load(self.get("/api/stats"))
         self.assertGreater(s["ram"]["total"], 0)
         self.assertIn("usage", s["cpu"])
+
+    def test_deconnexion_annule_les_anciens_cookies(self):
+        ancien = self.cookie
+        req = urllib.request.Request(f"http://127.0.0.1:{PORT}/logout", data=b"", headers={"Cookie": ancien})
+        urllib.request.urlopen(req)
+        self.connexion()
+        self.assertNotEqual(self.cookie, ancien)
+        self.assertEqual(self.get("/api/auth").status, 204)
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{PORT}/api/auth", headers={"Cookie": ancien}))
+        self.assertEqual(e.exception.code, 401)
 
     def test_term_page(self):
         self.assertEqual(self.get("/term/").read(), b"ttyd")

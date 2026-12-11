@@ -77,6 +77,8 @@ After=network.target
 User=$USER_NAME
 WorkingDirectory=$HOME_DIR
 Environment=HOME=$HOME_DIR XDG_RUNTIME_DIR=/run/user/$USER_ID
+RuntimeDirectory=homelab-bureau
+RuntimeDirectoryMode=0700
 ExecStart=$DEST/bureau.sh
 Restart=always
 RestartSec=5
@@ -84,6 +86,25 @@ RestartSec=5
 [Install]
 WantedBy=multi-user.target
 UNIT
+echo "==> Terminal web : prise Unix privée au lieu du port 7681 (ouvert à tous les programmes du serveur)"
+cat > /etc/systemd/system/homelab-ttyd.service <<UNIT
+[Unit]
+Description=Terminal web (local uniquement, relayé par le tableau de bord)
+
+[Service]
+User=$USER_NAME
+WorkingDirectory=$HOME_DIR
+Environment=HOME=$HOME_DIR TERM=xterm-256color
+# Prise Unix dans /run/homelab-ttyd (0700) : seul ce compte (et donc le tableau de bord) peut ouvrir le terminal
+RuntimeDirectory=homelab-ttyd
+RuntimeDirectoryMode=0700
+ExecStart=/usr/local/bin/ttyd -i /run/homelab-ttyd/ttyd.sock -b /term -a -W -t fontSize=15 bash $DEST/launch.sh
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
 echo "==> Sauvegarde chaque nuit (mots de passe, Anna, réglages) dans /srv/sauvegardes"
 cat > /etc/systemd/system/homelab-sauvegarde.service <<UNIT
 [Unit]
@@ -118,13 +139,14 @@ systemctl daemon-reload
 systemctl enable --now homelab-eco homelab-bureau homelab-sauvegarde.timer
 systemctl enable homelab-rgb
 systemctl start homelab-sauvegarde || echo "  Première sauvegarde ratée : sudo journalctl -u homelab-sauvegarde"
-systemctl restart homelab-dashboard homelab-bureau
+systemctl restart homelab-dashboard homelab-bureau homelab-ttyd
 sleep 4
 
 echo
 echo "Vérification :"
 echo "  Tableau de bord : $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/login) (200 = OK)"
-echo "  Bureau à distance : $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:6080/vnc.html) (200 = OK)"
+echo "  Terminal web : $(curl -s --unix-socket /run/homelab-ttyd/ttyd.sock -o /dev/null -w '%{http_code}' http://x/term/) (200 = OK)"
+echo "  Bureau à distance : $(curl -s --unix-socket /run/homelab-bureau/novnc.sock -o /dev/null -w '%{http_code}' http://x/vnc.html) (200 = OK)"
 echo "  Actions administrateur : $(sudo -u "$USER_NAME" sudo -n "$DEST/admin.sh" maj-journal >/dev/null 2>&1 && echo OK || echo 'ÉCHEC : envoie-moi ce message')"
 echo "  Lumières RGB : $(python3 -c "import json; g=json.load(open('/etc/homelab/rgb-appareils.json'))['groupes']; print(', '.join(f'{k} {len(v)}' for k,v in g.items()))" 2>/dev/null || echo 'rien trouvé')"
 echo "  Consommation processeur : $([ -r /sys/class/powercap/intel-rapl:0/energy_uj ] && echo OK || echo 'non mesurée')"

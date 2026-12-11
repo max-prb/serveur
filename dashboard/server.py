@@ -10,8 +10,9 @@ from urllib.parse import parse_qs, urlsplit
 HERE = Path(__file__).parent
 PASSWORD = os.environ["HL_PASS"]
 PORT = int(os.environ.get("HL_PORT", "8080"))
-TTYD = ("127.0.0.1", int(os.environ.get("HL_TTYD_PORT", "7681")))
-BUREAU = ("127.0.0.1", int(os.environ.get("HL_BUREAU_PORT", "6080")))
+# Prises Unix dans des dossiers que seul ce compte peut ouvrir : un port local serait ouvert à tous les programmes du serveur
+TTYD = os.environ.get("HL_TTYD", "/run/homelab-ttyd/ttyd.sock")
+BUREAU = os.environ.get("HL_BUREAU", "/run/homelab-bureau/novnc.sock")
 OLLAMA = os.environ.get("HL_OLLAMA", "http://127.0.0.1:11434")
 NTFY = os.environ.get("HL_NTFY", "https://ntfy.sh")
 ADMIN = shlex.split(os.environ.get("HL_ADMIN", "sudo -n /opt/homelab/dashboard/admin.sh"))  # actions root, voir admin.sh
@@ -20,9 +21,9 @@ CONF = Path(os.environ.get("HL_CONF", Path.home() / ".config/homelab"))
 CONF.mkdir(parents=True, exist_ok=True)
 
 
-def _secret():
+def _secret(nouveau=False):
     f = CONF / "secret"
-    if not f.exists():
+    if nouveau or not f.exists():
         f.write_text(secrets.token_hex(32)); f.chmod(0o600)
     return f.read_text().encode()
 
@@ -609,6 +610,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send(code, json.dumps(data, ensure_ascii=False).encode(), "application/json; charset=utf-8")
 
     def do_POST(self):
+        global TOKEN  # changé par /logout
         try:
             body = self.rfile.read(max(0, min(int(self.headers.get("Content-Length", 0)), 1 << 20)))
         except ValueError:
@@ -624,6 +626,8 @@ class Handler(BaseHTTPRequestHandler):
                 time.sleep(1)  # au plus un essai raté par seconde : deviner le mot de passe devient très long
             return self.send(303, headers=[("Location", "/login?erreur")])
         if self.path == "/logout":
+            if self.logged_in():  # nouveau secret : tous les cookies (même volés) ne valent plus rien, sur tous les appareils
+                TOKEN = hmac.new(_secret(nouveau=True), PASSWORD.encode(), hashlib.sha256).hexdigest()
             return self.send(303, headers=[("Location", "/login"), ("Set-Cookie", "hl=; Path=/; Max-Age=0")])
         if not self.logged_in():
             return self.send(401)
@@ -670,9 +674,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def proxy(self, cible, chemin):
         """Relaie une page + websocket vers un service qui n'écoute qu'en local (ttyd, noVNC)."""
+        up = socket.socket(socket.AF_UNIX)
         try:
-            up = socket.create_connection(cible, timeout=5)
+            up.settimeout(5)
+            up.connect(cible)
         except OSError:
+            up.close()
             return self.send(502, "Service indisponible (arrêté ?) : regarde la page Services.".encode())
         up.settimeout(None)
         ws = self.headers.get("Upgrade", "").lower() == "websocket"

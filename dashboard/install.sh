@@ -54,7 +54,10 @@ Description=Terminal web (local uniquement, relayé par le tableau de bord)
 User=$USER_NAME
 WorkingDirectory=$HOME_DIR
 Environment=HOME=$HOME_DIR TERM=xterm-256color
-ExecStart=/usr/local/bin/ttyd -i lo -p 7681 -b /term -a -W -t fontSize=15 bash $DEST/launch.sh
+# Prise Unix dans /run/homelab-ttyd (0700) : seul ce compte (et donc le tableau de bord) peut ouvrir le terminal
+RuntimeDirectory=homelab-ttyd
+RuntimeDirectoryMode=0700
+ExecStart=/usr/local/bin/ttyd -i /run/homelab-ttyd/ttyd.sock -b /term -a -W -t fontSize=15 bash $DEST/launch.sh
 Restart=always
 
 [Install]

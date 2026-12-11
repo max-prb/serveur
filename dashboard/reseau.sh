@@ -64,7 +64,7 @@ if [ -d /etc/lightdm ]; then
 fi
 
 echo "==> Tableau de bord mis à jour"
-cp "$SRC"/{server.py,index.html,login.html,launch.sh} /opt/homelab/dashboard/
+cp "$SRC"/{server.py,index.html,login.html,launch.sh,terminal.sh} /opt/homelab/dashboard/
 systemctl restart homelab-dashboard
 
 echo

@@ -25,11 +25,14 @@ mkdir -p /etc/homelab
 ESC=${PW//\\/\\\\}; ESC=${ESC//\"/\\\"}
 printf 'HL_PASS="%s"\n' "$ESC" > /etc/homelab/env
 chmod 600 /etc/homelab/env
+# Mot de passe entre le tableau de bord et le terminal / bureau à distance (lisible par ton compte seul)
+R="$HOME_DIR/.config/homelab/relais"
+[ -s "$R" ] || { sudo -u "$USER_NAME" mkdir -p "$(dirname "$R")"; (umask 077; openssl rand -hex 24 > "$R"); chown "$USER_NAME:" "$R"; }
 
 echo "==> Fichiers"
 mkdir -p "$DEST"
-cp "$SRC"/{server.py,index.html,login.html,launch.sh} "$DEST/"
-chmod +x "$DEST/launch.sh"
+cp "$SRC"/{server.py,index.html,login.html,launch.sh,terminal.sh} "$DEST/"
+chmod +x "$DEST/launch.sh" "$DEST/terminal.sh"
 
 echo "==> Services (démarrent tout seuls au démarrage)"
 cat > /etc/systemd/system/homelab-dashboard.service <<UNIT
@@ -54,7 +57,7 @@ Description=Terminal web (local uniquement, relayé par le tableau de bord)
 User=$USER_NAME
 WorkingDirectory=$HOME_DIR
 Environment=HOME=$HOME_DIR TERM=xterm-256color
-ExecStart=/usr/local/bin/ttyd -i lo -p 7681 -b /term -a -W -t fontSize=15 bash $DEST/launch.sh
+ExecStart=$DEST/terminal.sh
 Restart=always
 
 [Install]

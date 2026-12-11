@@ -17,9 +17,15 @@ DEBIAN_FRONTEND=noninteractive apt-get -y install openrgb i2c-tools || echo "  O
 
 echo "==> Fichiers du tableau de bord"
 mkdir -p "$DEST"
-cp "$SRC"/{server.py,index.html,login.html,launch.sh,admin.sh,rgb.py,bureau.sh,sauvegarde.sh,firefox-auto.sh,manifest.webmanifest,sw.js,icon-192.png,icon-512.png} "$DEST/"
+cp "$SRC"/{server.py,index.html,login.html,launch.sh,terminal.sh,admin.sh,rgb.py,bureau.sh,sauvegarde.sh,firefox-auto.sh,manifest.webmanifest,sw.js,icon-192.png,icon-512.png} "$DEST/"
 # admin.sh tourne en root : seul root doit pouvoir le modifier
 chown -R root:root "$DEST"; chmod 755 "$DEST" "$DEST"/*.sh
+
+echo "==> Terminal et bureau à distance : seulement à travers le tableau de bord"
+# Mot de passe entre le tableau de bord et le terminal / bureau à distance (lisible par ton compte seul)
+R="$HOME_DIR/.config/homelab/relais"
+[ -s "$R" ] || { sudo -u "$USER_NAME" mkdir -p "$(dirname "$R")"; (umask 077; openssl rand -hex 24 > "$R"); chown "$USER_NAME:" "$R"; }
+sed -i "s|^ExecStart=.*ttyd .*|ExecStart=$DEST/terminal.sh|" /etc/systemd/system/homelab-ttyd.service
 
 echo "==> Actions administrateur sans mot de passe (uniquement via admin.sh)"
 echo "$USER_NAME ALL=(root) NOPASSWD: $DEST/admin.sh" > /etc/sudoers.d/homelab
@@ -118,7 +124,7 @@ systemctl daemon-reload
 systemctl enable --now homelab-eco homelab-bureau homelab-sauvegarde.timer
 systemctl enable homelab-rgb
 systemctl start homelab-sauvegarde || echo "  Première sauvegarde ratée : sudo journalctl -u homelab-sauvegarde"
-systemctl restart homelab-dashboard homelab-bureau
+systemctl restart homelab-dashboard homelab-bureau homelab-ttyd
 sleep 4
 
 echo

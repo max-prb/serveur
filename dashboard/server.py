@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tableau de bord du serveur : mesures et historique, services, IA, processus, commandes, système,
 Wi-Fi, terminal web (/term/), bureau à distance (/bureau/) et alertes sur le téléphone."""
-import hashlib, hmac, json, os, pwd, re, secrets, shlex, shutil, socket, sqlite3, subprocess, threading, time
+import base64, hashlib, hmac, json, os, pwd, re, secrets, shlex, shutil, socket, sqlite3, subprocess, threading, time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -20,10 +20,10 @@ CONF = Path(os.environ.get("HL_CONF", Path.home() / ".config/homelab"))
 CONF.mkdir(parents=True, exist_ok=True)
 
 
-def _secret():
+def _secret(nouveau=False):
     f = CONF / "secret"
-    if not f.exists():
-        f.write_text(secrets.token_hex(32)); f.chmod(0o600)
+    if nouveau or not f.exists():
+        f.touch(mode=0o600); f.chmod(0o600); f.write_text(secrets.token_hex(32))
     return f.read_text().encode()
 
 
@@ -37,8 +37,18 @@ def _cle_locale():
 
 CLE_LOCALE = _cle_locale()
 
-# Le jeton reste le même après un redémarrage (pas besoin de se reconnecter) ; changer le mot de passe déconnecte tout le monde.
-TOKEN = hmac.new(_secret(), PASSWORD.encode(), hashlib.sha256).hexdigest()
+# Le jeton reste le même après un redémarrage (pas besoin de se reconnecter) ; changer le mot de passe
+# ou se déconnecter (nouveau secret) déconnecte tous les appareils : un cookie volé ne sert plus.
+def jeton(secret):
+    return hmac.new(secret, PASSWORD.encode(), hashlib.sha256).hexdigest()
+
+
+TOKEN = jeton(_secret())
+
+
+def deconnecter_tout():
+    global TOKEN
+    TOKEN = jeton(_secret(nouveau=True))
 
 # id, nom, type, port https (Tailscale), port local : les applications ont des ports, les autres sont des services système
 SERVICES = [
@@ -624,6 +634,8 @@ class Handler(BaseHTTPRequestHandler):
                 time.sleep(1)  # au plus un essai raté par seconde : deviner le mot de passe devient très long
             return self.send(303, headers=[("Location", "/login?erreur")])
         if self.path == "/logout":
+            if self.logged_in():  # sans cookie valide, on ne déconnecte pas les autres
+                deconnecter_tout()
             return self.send(303, headers=[("Location", "/login"), ("Set-Cookie", "hl=; Path=/; Max-Age=0")])
         if not self.logged_in():
             return self.send(401)
@@ -677,7 +689,10 @@ class Handler(BaseHTTPRequestHandler):
         up.settimeout(None)
         ws = self.headers.get("Upgrade", "").lower() == "websocket"
         lines = [f"{k}: {v}" for k, v in self.headers.items()
-                 if k.lower() not in ("cookie",) and (ws or k.lower() != "connection")]
+                 if k.lower() not in ("cookie", "authorization") and (ws or k.lower() != "connection")]
+        relais = CONF / "relais"  # mot de passe exigé par ttyd et websockify (créé par install.sh), relu à chaque fois
+        if relais.exists():
+            lines.append("Authorization: Basic " + base64.b64encode(b"homelab:" + relais.read_text().strip().encode()).decode())
         if not ws:
             lines.append("Connection: close")
         up.sendall((f"GET {chemin} HTTP/1.1\r\n" + "".join(l + "\r\n" for l in lines) + "\r\n").encode())

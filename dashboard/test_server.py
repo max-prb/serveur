@@ -5,6 +5,8 @@ from pathlib import Path
 HERE = Path(__file__).parent
 PORT, FAKE_TTYD = 18080, 17681
 os.environ.setdefault("HL_CONF", tempfile.mkdtemp())  # jamais les vrais réglages pendant les tests
+Path(os.environ["HL_CONF"], "relais").write_text("secret-test\n")
+RELAIS = b"Authorization: Basic aG9tZWxhYjpzZWNyZXQtdGVzdA=="  # homelab:secret-test, comme le vrai ttyd lancé avec -c
 
 
 def fake_ttyd():
@@ -15,7 +17,9 @@ def fake_ttyd():
         req = b""
         while b"\r\n\r\n" not in req:
             req += c.recv(4096)
-        if b"Upgrade: websocket" in req:
+        if req.count(b"Authorization") != 1 or RELAIS not in req:
+            c.sendall(b"HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+        elif b"Upgrade: websocket" in req:
             c.sendall(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n")
             while d := c.recv(4096):
                 c.sendall(d)
@@ -102,6 +106,16 @@ class T(unittest.TestCase):
 
     def test_term_page(self):
         self.assertEqual(self.get("/term/").read(), b"ttyd")
+        # l'en-tête Authorization du navigateur est remplacé par le mot de passe du relais
+        req = urllib.request.Request(f"http://127.0.0.1:{PORT}/term/", headers={"Cookie": self.cookie, "Authorization": "Basic eDp4"})
+        self.assertEqual(urllib.request.urlopen(req).read(), b"ttyd")
+
+    def test_zz_deconnexion_annule_le_cookie(self):
+        ancien = self.cookie
+        conn = socket.create_connection(("127.0.0.1", PORT))
+        conn.sendall(f"POST /logout HTTP/1.1\r\nHost: x\r\nCookie: {ancien}\r\nContent-Length: 0\r\n\r\n".encode())
+        conn.recv(4096); conn.close()
+        self.assertTrue(self.get("/api/stats").url.endswith("/login"))  # même renvoyé par un voleur, le cookie ne sert plus
 
     def test_term_websocket(self):
         c = socket.create_connection(("127.0.0.1", PORT))

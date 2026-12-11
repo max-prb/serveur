@@ -11,7 +11,7 @@ systemctl disable --now ttyd 2>/dev/null || true
 DEBIAN_FRONTEND=noninteractive apt-get -y remove ttyd || true
 bash "$SRC/ttyd.sh"
 sed -i 's|ExecStart=/usr/bin/ttyd |ExecStart=/usr/local/bin/ttyd |' /etc/systemd/system/homelab-ttyd.service
-cp "$SRC"/{server.py,index.html,login.html,launch.sh} /opt/homelab/dashboard/
+cp "$SRC"/{server.py,index.html,login.html,launch.sh,terminal.sh} /opt/homelab/dashboard/
 systemctl daemon-reload
 systemctl restart homelab-ttyd homelab-dashboard
 sleep 2

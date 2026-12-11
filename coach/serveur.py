@@ -10,6 +10,7 @@ import json
 import logging
 import os
 import re
+import shutil
 import threading
 import time
 import urllib.parse
@@ -33,6 +34,7 @@ TABLEAU = os.environ.get("COACH_TABLEAU", "")      # ex. http://127.0.0.1:8080 ;
 CONNEXION = os.environ.get("COACH_CONNEXION", "")  # page de connexion du tableau de bord, vue depuis tes appareils
 ADRESSE = os.environ.get("COACH_ADRESSE", "")      # adresse de cette appli vue du téléphone, pour le lien des notifications
 GARDER = "10m"
+LIBRE_MIN = 10 * 1024**3  # place gardée libre sur le disque pendant l'envoi d'une vidéo
 SANS_CACHE = {"Cache-Control": "no-cache"}
 MODES_ANALYSES = {"competitive", "unrated", "premier", "swiftplay"}  # pas le deathmatch : rien à coacher sur l'économie
 RE_MATCH = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
@@ -1012,6 +1014,9 @@ async def envoyer_video(mid: str, nom: str, fin: int, requete: Request):
     with open(chemin, "wb") as f:
         async for morceau in requete.stream():
             f.write(morceau)
+            if shutil.disk_usage(dossier).free < LIBRE_MIN:  # le disque plein ferait tomber tous les services du serveur
+                f.close(); chemin.unlink()
+                raise HTTPException(507, "Plus assez de place sur le serveur pour cette vidéo.")
     threading.Thread(target=analyse_video, args=(mid, chemin, Path(nom).name, fin), daemon=True).start()
     return {"ok": True}
 

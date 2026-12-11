@@ -183,3 +183,13 @@ def test_progres_analyse_et_cartes(monkeypatch, tmp_path):
     monkeypatch.setattr(serveur, "minimap", lambda info: tampon.getvalue())
     assert client.get("/api/chaleur/Ascent.png", params={"periode": "tout", "cote": "attaque"}).content[:4] == b"\x89PNG"
     assert client.get("/api/chaleur/Ascent.png", params={"quoi": "rien"}).status_code == 400
+
+
+def test_video_refusee_si_disque_presque_plein(monkeypatch, tmp_path):
+    monkeypatch.setattr(serveur, "DONNEES", tmp_path)
+    monkeypatch.setattr(serveur, "lire_rapport", lambda mid: {"analyse": {}})
+    monkeypatch.setattr(serveur, "LIBRE_MIN", 1 << 62)  # plus que n'importe quel disque
+    mid = "11111111-2222-3333-4444-555555555555"
+    rep = client.put(f"/api/valorant/{mid}/video", params={"nom": "partie.mp4", "fin": 0}, content=b"x" * 1000)
+    assert rep.status_code == 507
+    assert not list((tmp_path / "videos").iterdir())  # le début de la vidéo est effacé

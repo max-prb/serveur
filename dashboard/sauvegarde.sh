@@ -25,8 +25,8 @@ base "$A/speedtest/config/database.sqlite" speedtest/database.sqlite
 for f in configuration.yaml automations.yaml scripts.yaml scenes.yaml secrets.yaml .storage; do copie "$A/home-assistant/config/$f" "home-assistant/$f"; done
 # Mondes Minecraft : enregistrement forcé puis pause des écritures pendant la copie (remises même en cas d'erreur)
 if docker ps -q -f name=^minecraft$ 2>/dev/null | grep -q .; then
-  docker exec minecraft rcon-cli save-off >/dev/null; trap 'docker exec minecraft rcon-cli save-on >/dev/null; rm -rf "$TMP"' EXIT
-  docker exec minecraft rcon-cli save-all flush >/dev/null
+  docker exec minecraft rcon-cli save-off >/dev/null || true; trap 'docker exec minecraft rcon-cli save-on >/dev/null; rm -rf "$TMP"' EXIT
+  docker exec minecraft rcon-cli save-all flush >/dev/null || true  # une console pas prête ne doit pas empêcher la sauvegarde
 fi
 for f in world world_nether world_the_end whitelist.json ops.json server.properties; do copie "$A/minecraft/data/$f" "minecraft/$f"; done
 docker exec minecraft rcon-cli save-on >/dev/null 2>&1 || true

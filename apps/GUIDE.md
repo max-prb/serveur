@@ -424,6 +424,35 @@ Le mettre admin (commandes, mode créatif) : `sudo docker exec minecraft rcon-cl
 
 ---
 
+## 14. NAS : les disques durs du serveur
+
+Les films, la musique, les photos d'Immich, les documents de Paperless et les sauvegardes passent du SSD sur des disques durs. Avec **2 disques de même taille**, ils sont en miroir : si un disque meurt, rien n'est perdu. Les applis ne voient aucune différence (mêmes dossiers, même WinSCP pour envoyer des films).
+
+### Installer
+
+1. Éteins le serveur, branche le ou les disques, rallume.
+2. Liste les disques :
+   ```bash
+   cd ~/serveur && git pull && sudo bash nas/install.sh
+   ```
+3. Repère tes nouveaux disques par leur taille (par ex. `/dev/sda` et `/dev/sdb`), puis lance la commande en remplaçant les noms. **Ces disques sont effacés**, le script demande d'écrire `EFFACER` :
+   ```bash
+   sudo bash nas/install.sh /dev/sda /dev/sdb
+   ```
+   Les applis s'arrêtent le temps de copier tes fichiers sur le NAS, puis redémarrent.
+4. Vérifie tes films (Jellyfin), photos (Immich) et documents (Paperless). Si tout est là, libère le SSD :
+   ```bash
+   sudo rm -rf /srv/.avant-nas
+   ```
+
+### Surveillance
+
+- Chaque 1er du mois à 5 h, tous les fichiers sont relus ; avec 2 disques, une erreur est réparée avec la copie de l'autre disque.
+- Les disques sont surveillés en continu (SMART). Un disque qui s'abîme, un NAS qui ne monte plus ou plein à 90 % : alerte sur ton téléphone.
+- Après avoir remplacé un disque, efface l'alerte : `sudo rm /etc/homelab/alerte-disques`. Si un disque du miroir est mort, envoie-moi l'alerte avant de toucher à quoi que ce soit.
+
+---
+
 ## Si quelque chose ne marche pas
 
 | Problème | Solution |

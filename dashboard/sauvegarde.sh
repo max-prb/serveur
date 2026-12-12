@@ -2,7 +2,7 @@
 # Sauvegarde quotidienne de ce qui ne se retélécharge pas : mots de passe (Vaultwarden), mémoire et réglages d'Anna,
 # réglages du serveur et des applis. Les films, la musique et les photos n'y sont pas (trop gros : ce sera le rôle du NAS).
 # Lancé chaque nuit par homelab-sauvegarde.timer ; à la main : sudo bash /opt/homelab/dashboard/sauvegarde.sh
-# Les 14 dernières sont gardées dans /srv/sauvegardes (même disque : protège des erreurs, pas d'une panne du SSD).
+# Les 14 dernières sont gardées dans /srv/sauvegardes (sur le NAS une fois nas/install.sh lancé), et la dernière, chiffrée, sur le PC.
 set -euo pipefail
 HOME_DIR="${1:?usage : sauvegarde.sh DOSSIER_PERSO}"
 DEST=/srv/sauvegardes

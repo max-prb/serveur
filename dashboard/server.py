@@ -17,6 +17,8 @@ OLLAMA = os.environ.get("HL_OLLAMA", "http://127.0.0.1:11434")
 NTFY = os.environ.get("HL_NTFY", "https://ntfy.sh")
 ADMIN = shlex.split(os.environ.get("HL_ADMIN", "sudo -n /opt/homelab/dashboard/admin.sh"))  # actions root, voir admin.sh
 SAUVEGARDES = Path(os.environ.get("HL_SAUVEGARDES", "/srv/sauvegardes"))
+NAS, FSTAB = Path("/srv/nas"), Path("/etc/fstab")  # disques du NAS (nas/install.sh)
+ALERTE_DISQUES = Path("/etc/homelab/alerte-disques")  # écrit par smartd ou la vérification mensuelle du NAS
 CONF = Path(os.environ.get("HL_CONF", Path.home() / ".config/homelab"))
 CONF.mkdir(parents=True, exist_ok=True)
 CONF.chmod(0o700)  # clé d'Anna, secret des cookies, sujet des alertes : ce compte seul
@@ -271,6 +273,13 @@ def alertes(s, etats):
         a.append(("disque", f"SSD rempli à {100 * s['disk']['used'] / s['disk']['total']:.0f} %"))
     if (age := age_sauvegarde()) is not None and age > 2 * 86400:
         a.append(("sauvegarde", f"Pas de sauvegarde depuis {age // 86400} jours"))
+    if ALERTE_DISQUES.exists():
+        a.append(("disques", ALERTE_DISQUES.read_text().strip()[:300]))
+    if FSTAB.exists() and f" {NAS} " in FSTAB.read_text():
+        if not os.path.ismount(NAS):
+            a.append(("nas", "Les disques du NAS ne sont pas montés : films, photos et sauvegardes sont inaccessibles"))
+        elif (u := shutil.disk_usage(NAS)).used / u.total >= 0.9:
+            a.append(("nas-plein", f"NAS rempli à {100 * u.used / u.total:.0f} %"))
     for e in etats:
         if e["etat"] == "failed":
             a.append(("svc-" + e["id"], f"Le service « {e['nom']} » est en panne"))

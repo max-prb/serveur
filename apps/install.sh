@@ -5,6 +5,7 @@
 # Usage : sudo bash apps/install.sh                   toutes
 #         sudo bash apps/install.sh jellyfin immich   seulement celles-là (adguard comfyui jellyfin navidrome immich vaultwarden
 #                                                      paperless home-assistant actual speedtest)
+#         sudo bash apps/install.sh minecraft         Minecraft Java, ouvert sur Internet (jamais installé sans être nommé)
 #         sudo bash apps/install.sh fermer-inscriptions   Vaultwarden : plus de nouveaux comptes (après avoir créé le tien)
 set -euo pipefail
 [ "$(id -u)" -eq 0 ] || { echo "Lance avec : sudo bash apps/install.sh"; exit 1; }
@@ -184,6 +185,18 @@ UNIT
   servir 8189 8188
 fi
 
+if veut minecraft; then
+  echo "==> Minecraft Java (Paper), ouvert sur Internet avec liste blanche"
+  copier minecraft
+  if [ ! -f "$A/minecraft/.env" ]; then
+    read -rp "  Ton pseudo Minecraft (tu seras admin du serveur) : " PSEUDO
+    [[ $PSEUDO =~ ^[A-Za-z0-9_]{3,16}$ ]] || { echo "  Pseudo invalide (3 à 16 lettres, chiffres ou _)"; exit 1; }
+    env_une_fois minecraft "PSEUDO=$PSEUDO" "UID_USER=$UID_USER" "GID_USER=$GID_USER"
+  fi
+  mkdir -p "$A/minecraft/data"; chown "$USER_NAME:" "$A/minecraft/data"
+  demarrer minecraft
+fi
+
 sleep 5
 echo
 echo "Terminé ! Tout se gère depuis le tableau de bord > Applications. Adresses (appareils avec Tailscale) :"
@@ -197,6 +210,7 @@ veut paperless   && echo "  Paperless   : https://$DNS:8011  (dépose tes scans 
 veut home-assistant && echo "  Home Assistant : https://$DNS:8124  (crée ton compte à la 1re visite)"
 veut actual      && echo "  Actual      : https://$DNS:5007  (choisis un mot de passe à la 1re visite)"
 veut speedtest   && echo "  Speedtest   : https://$DNS:8766"
+veut minecraft   && echo "  Minecraft   : $DNS (Tailscale), ou ton adresse publique une fois le port 25565 redirigé sur la box (voir GUIDE.md)"
 if [ -n "$NOUVEAUX_COMPTES" ]; then
   echo; echo "Comptes créés (note-les dans Vaultwarden ; retrouvables avec sudo cat $A/<appli>/.env) :"
   printf "$NOUVEAUX_COMPTES"

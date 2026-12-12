@@ -73,6 +73,7 @@ SERVICES = [
     ("home-assistant", "Home Assistant", "docker", 8124, 8123),
     ("actual", "Actual", "docker", 5007, 5006),
     ("speedtest", "Speedtest Tracker", "docker", 8766, 8765),
+    ("minecraft", "Minecraft", "docker", None, None),
 ]
 SERVICE_IDS = {s[0] for s in SERVICES}
 

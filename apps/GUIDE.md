@@ -374,6 +374,56 @@ Bon à savoir :
 
 ---
 
+## 13. Minecraft Java : ton serveur de jeu
+
+Un serveur Minecraft Java (Paper, plus fluide que le serveur officiel). C'est **la seule appli ouverte sur Internet** : tes amis peuvent y jouer sans Tailscale. Seuls les pseudos de la liste blanche entrent, avec un vrai compte Microsoft.
+
+### Installer
+
+En l'installant, tu acceptes le contrat de Minecraft (https://aka.ms/MinecraftEULA).
+
+```bash
+cd ~/serveur && git pull && sudo bash apps/install.sh minecraft
+```
+
+Le script demande ton pseudo : tu es mis sur la liste blanche et admin du serveur. Le premier démarrage prend 1 à 2 minutes (création du monde).
+
+### Jouer depuis chez toi ou avec Tailscale
+
+Dans Minecraft > Multijoueur > Ajouter un serveur, mets l'adresse `homelab` (avec Tailscale) ou l'adresse du serveur sur le réseau de la maison.
+
+### Ouvrir aux amis (redirection de port sur ta box)
+
+1. Va sur la page d'administration de ta box (souvent http://192.168.1.1), rubrique « Redirection de ports » ou « NAT/PAT ».
+2. Ajoute une règle : port **25565**, protocole **TCP**, vers l'adresse du serveur sur le réseau de la maison (affichée par `hostname -I`, la première), port **25565**. **N'ouvre aucun autre port.**
+3. Ton adresse publique est sur https://ifconfig.me : c'est elle que tes amis mettent dans Minecraft.
+
+Bon à savoir :
+- Tes amis voient ton adresse publique (comme pour tout serveur de jeu hébergé chez soi).
+- Si l'adresse publique change (box redémarrée), redonne la nouvelle à tes amis.
+- Si la redirection ne marche pas du tout, ton opérateur partage peut-être ton adresse entre plusieurs clients (« CGNAT ») : demande-lui une adresse IPv4 publique (souvent gratuit), ou fais jouer tes amis par Tailscale (Tailscale > Machines > homelab > Share).
+
+### Ajouter ou retirer un ami
+
+Dans le Terminal du tableau de bord :
+
+```bash
+sudo docker exec minecraft rcon-cli whitelist add PseudoDeTonAmi
+```
+```bash
+sudo docker exec minecraft rcon-cli whitelist remove PseudoDeTonAmi
+```
+
+Le mettre admin (commandes, mode créatif) : `sudo docker exec minecraft rcon-cli op Pseudo`.
+
+### Bon à savoir
+
+- Le monde est dans la sauvegarde de 4 h (copié proprement même pendant une partie).
+- Le serveur se met à jour (Paper et Minecraft) à chaque redémarrage : tableau de bord > Applications > Minecraft > **Redémarrer**. Tes amis doivent avoir la même version de Minecraft que le serveur.
+- Il prend 4 Go de mémoire vive quand il tourne. Arrête-le dans Applications quand personne ne joue.
+
+---
+
 ## Si quelque chose ne marche pas
 
 | Problème | Solution |

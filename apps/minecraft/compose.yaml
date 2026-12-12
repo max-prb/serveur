@@ -1,0 +1,30 @@
+# Minecraft Java (Paper : plus rapide que le serveur officiel, mêmes mondes et mêmes clients).
+# Ouvert sur Internet : seul le port du jeu (25565) est publié, pas la console d'administration (RCON reste dans le conteneur).
+# Seuls les joueurs de la liste blanche entrent, avec un vrai compte Microsoft (ONLINE_MODE) : une adresse trouvée ne suffit pas.
+services:
+  minecraft:
+    image: itzg/minecraft-server
+    container_name: minecraft
+    restart: unless-stopped
+    ports: ["25565:25565"]
+    environment:
+      - EULA=TRUE                 # contrat de Minecraft accepté à l'installation (voir GUIDE.md)
+      - TYPE=PAPER
+      - VERSION=LATEST            # dernière version et derniers correctifs de Paper à chaque redémarrage
+      - MEMORY=4G
+      - USE_AIKAR_FLAGS=TRUE      # réglages Java recommandés pour Paper : moins de saccades
+      - UID=${UID_USER}
+      - GID=${GID_USER}
+      - TZ=Europe/Zurich
+      - ONLINE_MODE=TRUE
+      - ENABLE_WHITELIST=TRUE
+      - ENFORCE_WHITELIST=TRUE
+      - WHITELIST=${PSEUDO}
+      - OPS=${PSEUDO}
+      - MOTD=Serveur maison
+      - DIFFICULTY=normal
+      - VIEW_DISTANCE=10
+      - SIMULATION_DISTANCE=8
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./data:/data

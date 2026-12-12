@@ -21,11 +21,24 @@ cp "$SRC"/{server.py,index.html,login.html,launch.sh,terminal.sh,admin.sh,rgb.py
 # admin.sh tourne en root : seul root doit pouvoir le modifier
 chown -R root:root "$DEST"; chmod 755 "$DEST" "$DEST"/*.sh
 
-echo "==> Terminal et bureau à distance : seulement à travers le tableau de bord"
-# Mot de passe entre le tableau de bord et le terminal / bureau à distance (lisible par ton compte seul)
-R="$HOME_DIR/.config/homelab/relais"
-[ -s "$R" ] || { sudo -u "$USER_NAME" mkdir -p "$(dirname "$R")"; (umask 077; openssl rand -hex 24 > "$R"); chown "$USER_NAME:" "$R"; }
-sed -i "s|^ExecStart=.*ttyd .*|ExecStart=$DEST/terminal.sh|" /etc/systemd/system/homelab-ttyd.service
+echo "==> Terminal et bureau à distance : seulement à travers le tableau de bord (prises privées, aucun port)"
+rm -f "$HOME_DIR/.config/homelab/relais"  # ancien mot de passe interne, remplacé par les prises privées
+cat > /etc/systemd/system/homelab-ttyd.service <<UNIT
+[Unit]
+Description=Terminal web (prise privée, relayé par le tableau de bord)
+
+[Service]
+User=$USER_NAME
+WorkingDirectory=$HOME_DIR
+Environment=HOME=$HOME_DIR TERM=xterm-256color
+RuntimeDirectory=homelab-ttyd
+RuntimeDirectoryMode=0700
+ExecStart=$DEST/terminal.sh
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+UNIT
 
 echo "==> Actions administrateur sans mot de passe (uniquement via admin.sh)"
 echo "$USER_NAME ALL=(root) NOPASSWD: $DEST/admin.sh" > /etc/sudoers.d/homelab
@@ -83,6 +96,8 @@ After=network.target
 User=$USER_NAME
 WorkingDirectory=$HOME_DIR
 Environment=HOME=$HOME_DIR XDG_RUNTIME_DIR=/run/user/$USER_ID
+RuntimeDirectory=homelab-bureau
+RuntimeDirectoryMode=0700
 ExecStart=$DEST/bureau.sh
 Restart=always
 RestartSec=5
@@ -130,7 +145,8 @@ sleep 4
 echo
 echo "Vérification :"
 echo "  Tableau de bord : $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/login) (200 = OK)"
-echo "  Bureau à distance : $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:6080/vnc.html) (200 = OK)"
+echo "  Terminal web : $(curl -s --unix-socket /run/homelab-ttyd/ttyd.sock -o /dev/null -w '%{http_code}' http://x/term/) (200 = OK)"
+echo "  Bureau à distance : $(curl -s --unix-socket /run/homelab-bureau/novnc.sock -o /dev/null -w '%{http_code}' http://x/vnc.html) (200 = OK)"
 echo "  Actions administrateur : $(sudo -u "$USER_NAME" sudo -n "$DEST/admin.sh" maj-journal >/dev/null 2>&1 && echo OK || echo 'ÉCHEC : envoie-moi ce message')"
 echo "  Lumières RGB : $(python3 -c "import json; g=json.load(open('/etc/homelab/rgb-appareils.json'))['groupes']; print(', '.join(f'{k} {len(v)}' for k,v in g.items()))" 2>/dev/null || echo 'rien trouvé')"
 echo "  Consommation processeur : $([ -r /sys/class/powercap/intel-rapl:0/energy_uj ] && echo OK || echo 'non mesurée')"

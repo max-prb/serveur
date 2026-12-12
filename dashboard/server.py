@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tableau de bord du serveur : mesures et historique, services, IA, processus, commandes, système,
 Wi-Fi, terminal web (/term/), bureau à distance (/bureau/) et alertes sur le téléphone."""
-import base64, hashlib, hmac, json, os, pwd, re, secrets, shlex, shutil, socket, sqlite3, subprocess, threading, time
+import hashlib, hmac, json, os, pwd, re, secrets, shlex, shutil, socket, sqlite3, subprocess, threading, time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -10,14 +10,16 @@ from urllib.parse import parse_qs, urlsplit
 HERE = Path(__file__).parent
 PASSWORD = os.environ["HL_PASS"]
 PORT = int(os.environ.get("HL_PORT", "8080"))
-TTYD = ("127.0.0.1", int(os.environ.get("HL_TTYD_PORT", "7681")))
-BUREAU = ("127.0.0.1", int(os.environ.get("HL_BUREAU_PORT", "6080")))
+# Prises dans des dossiers que seul ce compte peut ouvrir : un port, même local, serait ouvert à tous les programmes du serveur
+TTYD = os.environ.get("HL_TTYD", "/run/homelab-ttyd/ttyd.sock")
+BUREAU = os.environ.get("HL_BUREAU", "/run/homelab-bureau/novnc.sock")
 OLLAMA = os.environ.get("HL_OLLAMA", "http://127.0.0.1:11434")
 NTFY = os.environ.get("HL_NTFY", "https://ntfy.sh")
 ADMIN = shlex.split(os.environ.get("HL_ADMIN", "sudo -n /opt/homelab/dashboard/admin.sh"))  # actions root, voir admin.sh
 SAUVEGARDES = Path(os.environ.get("HL_SAUVEGARDES", "/srv/sauvegardes"))
 CONF = Path(os.environ.get("HL_CONF", Path.home() / ".config/homelab"))
 CONF.mkdir(parents=True, exist_ok=True)
+CONF.chmod(0o700)  # clé d'Anna, secret des cookies, sujet des alertes : ce compte seul
 
 
 def _secret(nouveau=False):
@@ -682,17 +684,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def proxy(self, cible, chemin):
         """Relaie une page + websocket vers un service qui n'écoute qu'en local (ttyd, noVNC)."""
+        up = socket.socket(socket.AF_UNIX)
         try:
-            up = socket.create_connection(cible, timeout=5)
+            up.settimeout(5)
+            up.connect(cible)
         except OSError:
+            up.close()
             return self.send(502, "Service indisponible (arrêté ?) : regarde la page Services.".encode())
         up.settimeout(None)
         ws = self.headers.get("Upgrade", "").lower() == "websocket"
         lines = [f"{k}: {v}" for k, v in self.headers.items()
                  if k.lower() not in ("cookie", "authorization") and (ws or k.lower() != "connection")]
-        relais = CONF / "relais"  # mot de passe exigé par ttyd et websockify (créé par install.sh), relu à chaque fois
-        if relais.exists():
-            lines.append("Authorization: Basic " + base64.b64encode(b"homelab:" + relais.read_text().strip().encode()).decode())
         if not ws:
             lines.append("Connection: close")
         up.sendall((f"GET {chemin} HTTP/1.1\r\n" + "".join(l + "\r\n" for l in lines) + "\r\n").encode())

@@ -3,23 +3,20 @@ import json, os, socket, subprocess, sys, tempfile, threading, time, unittest, u
 from pathlib import Path
 
 HERE = Path(__file__).parent
-PORT, FAKE_TTYD = 18080, 17681
+PORT = 18080
+FAKE_TTYD = os.path.join(tempfile.mkdtemp(), "ttyd.sock")
 os.environ.setdefault("HL_CONF", tempfile.mkdtemp())  # jamais les vrais réglages pendant les tests
-Path(os.environ["HL_CONF"], "relais").write_text("secret-test\n")
-RELAIS = b"Authorization: Basic aG9tZWxhYjpzZWNyZXQtdGVzdA=="  # homelab:secret-test, comme le vrai ttyd lancé avec -c
 
 
 def fake_ttyd():
     """Faux ttyd : répond 101 à un websocket puis renvoie tout ce qu'il reçoit."""
-    srv = socket.socket(); srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    srv.bind(("127.0.0.1", FAKE_TTYD)); srv.listen()
+    srv = socket.socket(socket.AF_UNIX)
+    srv.bind(FAKE_TTYD); srv.listen()
     def handle(c):
         req = b""
         while b"\r\n\r\n" not in req:
             req += c.recv(4096)
-        if req.count(b"Authorization") != 1 or RELAIS not in req:
-            c.sendall(b"HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
-        elif b"Upgrade: websocket" in req:
+        if b"Upgrade: websocket" in req:
             c.sendall(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n")
             while d := c.recv(4096):
                 c.sendall(d)
@@ -55,7 +52,7 @@ class T(unittest.TestCase):
         cls.bin = tempfile.mkdtemp()
         for nom, contenu in (("nmcli", FAKE_NMCLI), ("admin", FAKE_ADMIN)):
             Path(cls.bin, nom).write_text(contenu); Path(cls.bin, nom).chmod(0o755)
-        env = dict(os.environ, HL_PASS='m"p\\ass', HL_PORT=str(PORT), HL_TTYD_PORT=str(FAKE_TTYD),
+        env = dict(os.environ, HL_PASS='m"p\\ass', HL_PORT=str(PORT), HL_TTYD=FAKE_TTYD,
                    HL_ADMIN=str(Path(cls.bin, "admin")), HL_OLLAMA="http://127.0.0.1:1", HL_NTFY="http://127.0.0.1:1",
                    PATH=cls.bin + os.pathsep + os.environ["PATH"])
         cls.p = subprocess.Popen([sys.executable, str(HERE / "server.py")], env=env)
@@ -106,9 +103,6 @@ class T(unittest.TestCase):
 
     def test_term_page(self):
         self.assertEqual(self.get("/term/").read(), b"ttyd")
-        # l'en-tête Authorization du navigateur est remplacé par le mot de passe du relais
-        req = urllib.request.Request(f"http://127.0.0.1:{PORT}/term/", headers={"Cookie": self.cookie, "Authorization": "Basic eDp4"})
-        self.assertEqual(urllib.request.urlopen(req).read(), b"ttyd")
 
     def test_zz_deconnexion_annule_le_cookie(self):
         ancien = self.cookie

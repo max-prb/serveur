@@ -25,9 +25,6 @@ mkdir -p /etc/homelab
 ESC=${PW//\\/\\\\}; ESC=${ESC//\"/\\\"}
 printf 'HL_PASS="%s"\n' "$ESC" > /etc/homelab/env
 chmod 600 /etc/homelab/env
-# Mot de passe entre le tableau de bord et le terminal / bureau à distance (lisible par ton compte seul)
-R="$HOME_DIR/.config/homelab/relais"
-[ -s "$R" ] || { sudo -u "$USER_NAME" mkdir -p "$(dirname "$R")"; (umask 077; openssl rand -hex 24 > "$R"); chown "$USER_NAME:" "$R"; }
 
 echo "==> Fichiers"
 mkdir -p "$DEST"
@@ -51,12 +48,14 @@ WantedBy=multi-user.target
 UNIT
 cat > /etc/systemd/system/homelab-ttyd.service <<UNIT
 [Unit]
-Description=Terminal web (local uniquement, relayé par le tableau de bord)
+Description=Terminal web (prise privée, relayé par le tableau de bord)
 
 [Service]
 User=$USER_NAME
 WorkingDirectory=$HOME_DIR
 Environment=HOME=$HOME_DIR TERM=xterm-256color
+RuntimeDirectory=homelab-ttyd
+RuntimeDirectoryMode=0700
 ExecStart=$DEST/terminal.sh
 Restart=always
 

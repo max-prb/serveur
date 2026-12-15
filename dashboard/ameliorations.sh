@@ -17,7 +17,7 @@ DEBIAN_FRONTEND=noninteractive apt-get -y install openrgb i2c-tools || echo "  O
 
 echo "==> Fichiers du tableau de bord"
 mkdir -p "$DEST"
-cp "$SRC"/{server.py,index.html,login.html,launch.sh,terminal.sh,admin.sh,rgb.py,bureau.sh,sauvegarde.sh,firefox-auto.sh,manifest.webmanifest,sw.js,icon-192.png,icon-512.png} "$DEST/"
+cp "$SRC"/{server.py,index.html,login.html,launch.sh,terminal.sh,admin.sh,rgb.py,bureau.sh,sauvegarde.sh,verif-sauvegarde.sh,firefox-auto.sh,manifest.webmanifest,sw.js,icon-192.png,icon-512.png} "$DEST/"
 # admin.sh tourne en root : seul root doit pouvoir le modifier
 chown -R root:root "$DEST"; chmod 755 "$DEST" "$DEST"/*.sh
 
@@ -125,6 +125,25 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 UNIT
+cat > /etc/systemd/system/homelab-verif-sauvegarde.service <<UNIT
+[Unit]
+Description=Test de la dernière sauvegarde (rouverte comme pour une restauration)
+
+[Service]
+Type=oneshot
+ExecStart=$DEST/verif-sauvegarde.sh $HOME_DIR
+UNIT
+cat > /etc/systemd/system/homelab-verif-sauvegarde.timer <<UNIT
+[Unit]
+Description=Test de la sauvegarde chaque dimanche
+
+[Timer]
+OnCalendar=Sun *-*-* 06:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
 # Firefox au démarrage d'une session : tableau de bord sur l'écran, Firefox à part sur le bureau à distance
 sudo -u "$USER_NAME" mkdir -p "$HOME_DIR/.config/autostart"
 cat > "$HOME_DIR/.config/autostart/tableau-de-bord.desktop" <<DESK
@@ -136,9 +155,10 @@ DESK
 chown "$USER_NAME:" "$HOME_DIR/.config/autostart/tableau-de-bord.desktop"
 
 systemctl daemon-reload
-systemctl enable --now homelab-eco homelab-bureau homelab-sauvegarde.timer
+systemctl enable --now homelab-eco homelab-bureau homelab-sauvegarde.timer homelab-verif-sauvegarde.timer
 systemctl enable homelab-rgb
 systemctl start homelab-sauvegarde || echo "  Première sauvegarde ratée : sudo journalctl -u homelab-sauvegarde"
+echo "  Test de la sauvegarde : $("$DEST/verif-sauvegarde.sh" "$HOME_DIR" 2>&1 | tail -1)"
 systemctl restart homelab-dashboard homelab-bureau homelab-ttyd
 sleep 4
 

@@ -234,14 +234,16 @@ class T(unittest.TestCase):
         # NAS prévu dans fstab mais pas monté, et un disque signalé par smartd
         d = Path(tempfile.mkdtemp())
         (d / "fstab").write_text(f"UUID=x {d / 'nas'} btrfs defaults,nofail 0 0\n")
-        (d / "alerte").write_text("Disque en danger : /dev/sdb (Health)\n")
-        server.NAS, server.FSTAB, server.ALERTE_DISQUES = d / "nas", d / "fstab", d / "alerte"
+        (d / "alerte-disques").write_text("Disque en danger : /dev/sdb (Health)\n")
+        server.NAS, server.FSTAB, server.ALERTES = d / "nas", d / "fstab", d
         a = dict(server.alertes(s, []))
-        self.assertEqual(a["disques"], "Disque en danger : /dev/sdb (Health)")
+        self.assertEqual(a["alerte-disques"], "Disque en danger : /dev/sdb (Health)")
+        self.assertIsNone(server.nas_place())
         self.assertIn("nas", a)
         server.NAS = Path("/")  # monté : seulement l'alerte de place (jamais pleine ici)
         (d / "fstab").write_text("UUID=x / btrfs defaults 0 0\n")
         self.assertNotIn("nas", dict(server.alertes(s, [])))
+        self.assertGreater(server.nas_place()["total"], 0)
 
     def test_wifi_liste(self):
         w = json.load(self.get("/api/wifi"))

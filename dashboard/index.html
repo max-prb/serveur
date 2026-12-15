@@ -225,11 +225,6 @@ button.lien{background:none;border:0;padding:0;color:var(--text);text-decoration
     <a class="nav-item" href="#applications" data-view="applications" data-i="grid">Applications</a>
     <a class="nav-item" id="lien-anna" href="http://localhost:8000/" target="_blank" rel="noopener" data-i="chat">Anna<span class="tag">↗</span></a>
   </div>
-  <div class="group">
-    <h2>Bientôt</h2>
-    <span class="nav-item" aria-disabled="true" data-i="cube">Minecraft<span class="tag">étape 3</span></span>
-    <span class="nav-item" aria-disabled="true" data-i="disk">NAS<span class="tag">étape 4</span></span>
-  </div>
   </div>
   <div class="card mini" aria-hidden="true">
     <div class="l"><span>Processeur</span><b id="mini-cpu">–</b></div><div class="bar"><div id="mini-cpu-bar" style="width:0"></div></div>
@@ -462,6 +457,7 @@ function cartesAccueil(s) {
   if (!s.gpus.length) c.push(kpi('Cartes graphiques', '–', '', null, 'pilote NVIDIA non détecté'));
   c.push(kpi('Mémoire vive', Math.round(100 * s.ram.used / s.ram.total), '%', null, `${gib(s.ram.used)} / ${gib(s.ram.total)}`));
   c.push(kpi('SSD', Math.round(100 * s.disk.used / s.disk.total), '%', s.disk.temp, `${gib(s.disk.used)} / ${gib(s.disk.total)}`));
+  if (s.nas) c.push(kpi('NAS', Math.round(100 * s.nas.used / s.nas.total), '%', null, `${gib(s.nas.used)} / ${gib(s.nas.total)}`));
   const prix = sys?.prix_kwh ?? 0.3, kwh = sys?.kwh_jour ?? s.watts * 24 / 1000;
   c.push(kpi('Consommation', Math.round(s.watts), 'W', null, `≈ ${chf(kwh * prix)} / jour`));
   $('cards').innerHTML = c.join('');

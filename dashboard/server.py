@@ -18,7 +18,7 @@ NTFY = os.environ.get("HL_NTFY", "https://ntfy.sh")
 ADMIN = shlex.split(os.environ.get("HL_ADMIN", "sudo -n /opt/homelab/dashboard/admin.sh"))  # actions root, voir admin.sh
 SAUVEGARDES = Path(os.environ.get("HL_SAUVEGARDES", "/srv/sauvegardes"))
 NAS, FSTAB = Path("/srv/nas"), Path("/etc/fstab")  # disques du NAS (nas/install.sh)
-ALERTE_DISQUES = Path("/etc/homelab/alerte-disques")  # écrit par smartd ou la vérification mensuelle du NAS
+ALERTES = Path("/etc/homelab")  # fichiers alerte-* des tâches root : disques (smartd, NAS), mises à jour des applis, test des sauvegardes
 CONF = Path(os.environ.get("HL_CONF", Path.home() / ".config/homelab"))
 CONF.mkdir(parents=True, exist_ok=True)
 CONF.chmod(0o700)  # clé d'Anna, secret des cookies, sujet des alertes : ce compte seul
@@ -198,8 +198,16 @@ def stats(cle="page"):
         "ram": {"used": (mem["MemTotal"] - mem["MemAvailable"]) * 1024, "total": mem["MemTotal"] * 1024},
         "disk": {"used": disk.used, "total": disk.total, "temp": hwmon_temp("nvme")},
         "gpus": g,
+        "nas": nas_place(),
         "watts": round(total / RENDEMENT),
     }
+
+
+def nas_place():
+    if not os.path.ismount(NAS):
+        return None
+    u = shutil.disk_usage(NAS)
+    return {"used": u.used, "total": u.total}
 
 
 # ---------- Historique (une mesure par minute, 30 jours) ----------
@@ -273,8 +281,8 @@ def alertes(s, etats):
         a.append(("disque", f"SSD rempli à {100 * s['disk']['used'] / s['disk']['total']:.0f} %"))
     if (age := age_sauvegarde()) is not None and age > 2 * 86400:
         a.append(("sauvegarde", f"Pas de sauvegarde depuis {age // 86400} jours"))
-    if ALERTE_DISQUES.exists():
-        a.append(("disques", ALERTE_DISQUES.read_text().strip()[:300]))
+    for f in sorted(ALERTES.glob("alerte-*")):
+        a.append((f.name, f.read_text().strip()[:300]))
     if FSTAB.exists() and f" {NAS} " in FSTAB.read_text():
         if not os.path.ismount(NAS):
             a.append(("nas", "Les disques du NAS ne sont pas montés : films, photos et sauvegardes sont inaccessibles"))

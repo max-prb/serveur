@@ -41,6 +41,31 @@ apt-get update
 DEBIAN_FRONTEND=noninteractive apt-get -y install docker.io docker-compose-v2 curl git openssl gpg
 systemctl enable --now docker
 
+echo "==> Mises à jour des applis chaque dimanche à 5 h 30 (alerte sur le téléphone si une appli ne repart pas)"
+install -D -o root -g root -m 755 "$SRC/maj-applis.sh" /opt/homelab/maj-applis.sh
+cat > /etc/systemd/system/maj-applis.service <<UNIT
+[Unit]
+Description=Mise à jour des applis Docker
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/homelab/maj-applis.sh
+UNIT
+cat > /etc/systemd/system/maj-applis.timer <<UNIT
+[Unit]
+Description=Mise à jour des applis Docker chaque dimanche
+
+[Timer]
+OnCalendar=Sun *-*-* 05:30
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now maj-applis.timer
+
 if veut jellyfin; then
   echo "==> Accès des conteneurs aux cartes graphiques (NVIDIA Container Toolkit)"
   if ! command -v nvidia-ctk >/dev/null; then

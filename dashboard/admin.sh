@@ -30,6 +30,10 @@ case "${1:-}" in
     if [[ $DOCKER == *" $nom "* ]]; then
       [ -d "$APPS/$nom" ] || non "$nom n'est pas installé"
       case $act in start) compose "$nom" up -d ;; stop) compose "$nom" stop ;; restart) compose "$nom" restart ;; esac
+      # Minecraft : « Arrêter » ferme aussi le port (sinon une connexion le réveillerait), « Démarrer » le rouvre
+      if [ "$nom" = minecraft ] && [ -f /etc/systemd/system/minecraft.socket ]; then
+        if [ "$act" = stop ]; then systemctl stop minecraft.socket; else systemctl start minecraft.socket; fi
+      fi
     elif [[ $SYSTEMD == *" $nom "* ]]; then systemctl "$act" "$nom"
     else non "$nom"; fi ;;
   journal)

@@ -1,0 +1,11 @@
+Listening on 127.0.0.1:25597 as 3.
+Communication attempt on fd 3.
+Connection from 127.0.0.1:58050 to 127.0.0.1:25597
+Spawned socat (socat STDIO TCP:127.0.0.1:25598) as PID 1101.
+Execing socat (socat STDIO TCP:127.0.0.1:25598)
+Child 1101 died with code 0
+Communication attempt on fd 3.
+Connection from 127.0.0.1:58058 to 127.0.0.1:25597
+Spawned socat (socat STDIO TCP:127.0.0.1:25598) as PID 1103.
+Execing socat (socat STDIO TCP:127.0.0.1:25598)
+Child 1103 died with code 0

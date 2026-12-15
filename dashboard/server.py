@@ -337,6 +337,8 @@ def etats_services():
     for l in admin("docker-etat").stdout.splitlines():  # « nom nombre_de_conteneurs_actifs », seulement les applis installées
         nom, n = l.split()
         etats[nom] = "active" if int(n) else "inactive"
+    if etats.get("minecraft") == "inactive" and run(["systemctl", "is-active", "minecraft.socket"]).strip() == "active":
+        etats["minecraft"] = "veille"  # arrêté faute de joueurs, mais la prochaine connexion le réveille
     return [{"id": i, "nom": nom, "type": t, "https": h, "local": lo, "etat": etats[i]}
             for i, nom, t, h, lo in SERVICES if i in etats]
 

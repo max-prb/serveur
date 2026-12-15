@@ -94,6 +94,7 @@ pre{margin:0;background:var(--nav);border:1px solid var(--line);border-radius:8p
 .dot.active{background:var(--ok)}
 .dot.failed{background:var(--bad)}
 .dot.activating,.dot.deactivating{background:var(--warn)}
+.dot.veille{background:var(--muted)}
 .list{display:flex;flex-direction:column}
 .item{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:44px;padding:8px 0;border-top:1px solid var(--line)}
 .item:first-child{border-top:0}
@@ -626,7 +627,7 @@ const APPS = {
 };
 const NOMS = {anna: 'Anna', 'coach-valorant': 'Coach Valorant', 'homelab-comfyui': 'ComfyUI', jellyfin: 'Jellyfin', navidrome: 'Navidrome', immich: 'Immich', vaultwarden: 'Vaultwarden', adguard: 'AdGuard Home',
   paperless: 'Paperless', 'home-assistant': 'Home Assistant', actual: 'Actual', speedtest: 'Speedtest Tracker', minecraft: 'Minecraft'};
-const ETATS = {active: 'en marche', inactive: 'arrêté', failed: 'en panne', activating: 'démarrage…', deactivating: 'arrêt…'};
+const ETATS = {active: 'en marche', veille: 'en veille (se réveille à la connexion)', inactive: 'arrêté', failed: 'en panne', activating: 'démarrage…', deactivating: 'arrêt…'};
 const CRITIQUES = {'homelab-dashboard': 1, tailscaled: 1, NetworkManager: 1};
 let services = [];
 

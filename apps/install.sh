@@ -219,7 +219,44 @@ if veut minecraft; then
     env_une_fois minecraft "PSEUDO=$PSEUDO" "UID_USER=$UID_USER" "GID_USER=$GID_USER"
   fi
   mkdir -p "$A/minecraft/data"; chown "$USER_NAME:" "$A/minecraft/data"
+  command -v socat >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get -y install socat
   demarrer minecraft
+  # Le port 25565 est tenu par systemd : chaque connexion réveille Minecraft s'il dort, puis est relayée au conteneur
+  cat > /etc/systemd/system/minecraft.socket <<UNIT
+[Unit]
+Description=Minecraft : port 25565, réveille le serveur à la connexion
+
+[Socket]
+ListenStream=25565
+Accept=yes
+MaxConnections=40
+MaxConnectionsPerSource=6
+
+[Install]
+WantedBy=sockets.target
+UNIT
+  cat > /etc/systemd/system/minecraft@.service <<UNIT
+[Unit]
+Description=Minecraft : une connexion relayée au conteneur
+After=docker.service
+
+[Service]
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+ExecStartPre=+$A/minecraft/reveil.sh
+ExecStart=/usr/bin/socat STDIO TCP:127.0.0.1:25566
+# le relais est ouvert sur Internet : compte jetable, sans droits
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RuntimeMaxSec=12h
+UNIT
+  systemctl daemon-reload
+  systemctl enable --now minecraft.socket
+  ufw allow 25565/tcp comment Minecraft >/dev/null  # le pare-feu ouvre le port ; la box décide pour Internet
 fi
 
 sleep 5

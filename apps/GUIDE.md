@@ -388,6 +388,10 @@ cd ~/serveur && git pull && sudo bash apps/install.sh minecraft
 
 Le script demande ton pseudo : tu es mis sur la liste blanche et admin du serveur. Le premier démarrage prend 1 à 2 minutes (création du monde).
 
+### Il dort quand personne ne joue
+
+10 minutes après le départ du dernier joueur, Minecraft s'arrête et rend sa mémoire (tableau de bord : « en veille »). La première connexion le réveille : dans Minecraft, le serveur paraît hors ligne pendant environ une minute, puis clique sur **Actualiser** et rejoins normalement.
+
 ### Jouer depuis chez toi ou avec Tailscale
 
 Dans Minecraft > Multijoueur > Ajouter un serveur, mets l'adresse `homelab` (avec Tailscale) ou l'adresse du serveur sur le réseau de la maison.
@@ -420,7 +424,13 @@ Le mettre admin (commandes, mode créatif) : `sudo docker exec minecraft rcon-cl
 
 - Le monde est dans la sauvegarde de 4 h (copié proprement même pendant une partie).
 - Le serveur se met à jour (Paper et Minecraft) à chaque redémarrage : tableau de bord > Applications > Minecraft > **Redémarrer**. Tes amis doivent avoir la même version de Minecraft que le serveur.
-- Il prend 4 Go de mémoire vive quand il tourne. Arrête-le dans Applications quand personne ne joue.
+- Il prend 4 Go de mémoire vive quand il tourne, rien quand il dort.
+
+### Ouvrir ou fermer le port 25565
+
+- **Fermer tout de suite** : tableau de bord > Applications > Minecraft > **Arrêter**. Le serveur s'arrête et le port se ferme (plus de réveil). **Démarrer** rouvre.
+- **Fermer pour de bon à Internet** : supprime la redirection sur ta box. Les appareils de la maison et de Tailscale peuvent encore jouer.
+- **Fermer aussi pour la maison** (pare-feu du serveur) : `sudo ufw delete allow 25565/tcp` ; rouvrir : `sudo ufw allow 25565/tcp`.
 
 ---
 

@@ -92,7 +92,7 @@ Va dans **menu ☰ > Tableau de bord > Lecture > Transcodage** et règle :
    - Protocole : **SFTP**
    - Hôte : `homelab`
    - Utilisateur : `lucide`
-   - Mot de passe : celui de ton compte du serveur
+   - Mot de passe : celui de ton compte du serveur (après « SSH par clé », section 15 : ta clé à la place du mot de passe)
 2. Va dans `/srv/medias/films` (ou `series`, `musique`) et glisse tes fichiers.
 3. Range-les comme ça, pour que Jellyfin trouve les bonnes affiches :
    ```
@@ -460,6 +460,30 @@ Les films, la musique, les photos d'Immich, les documents de Paperless et les sa
 - Chaque 1er du mois à 5 h, tous les fichiers sont relus ; avec 2 disques, une erreur est réparée avec la copie de l'autre disque.
 - Les disques sont surveillés en continu (SMART). Un disque qui s'abîme, un NAS qui ne monte plus ou plein à 90 % : alerte sur ton téléphone.
 - Après avoir remplacé un disque, efface l'alerte : `sudo rm /etc/homelab/alerte-disques`. Si un disque du miroir est mort, envoie-moi l'alerte avant de toucher à quoi que ce soit.
+
+---
+
+## 15. SSH par clé
+
+SSH (et WinSCP) n'est plus ouvert au réseau de la maison, seulement par Tailscale, et n'accepte plus de mot de passe : seulement la clé de ton PC. En secours, le Terminal du tableau de bord marche toujours.
+
+1. Sur ton PC Windows, ouvre **PowerShell** et crée ta clé (appuie sur Entrée à chaque question) :
+   ```powershell
+   ssh-keygen -t ed25519
+   ```
+2. Envoie-la au serveur (remplace `TON-COMPTE` par ton compte du serveur ; il demande ton mot de passe une dernière fois) :
+   ```powershell
+   type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh TON-COMPTE@homelab "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys"
+   ```
+3. Sur le serveur (Terminal du tableau de bord) :
+   ```bash
+   cd ~/serveur && git pull && sudo bash dashboard/ssh.sh
+   ```
+   Il doit dire « par clé seulement ».
+4. Vérifie depuis PowerShell : `ssh TON-COMPTE@homelab` doit entrer **sans** demander de mot de passe.
+5. **WinSCP** : Modifier le site > Avancé > SSH > Authentification > Fichier de clé privée : choisis `id_ed25519` dans `C:\Users\<toi>\.ssh` (WinSCP propose de le convertir : accepte).
+
+Nouveau PC ou téléphone : refais les étapes 1 et 2 depuis un appareil déjà autorisé, ou ajoute la clé à la main dans `~/.ssh/authorized_keys` depuis le Terminal du tableau de bord.
 
 ---
 

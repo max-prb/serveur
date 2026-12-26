@@ -86,6 +86,9 @@ def test_highlights():
 def test_cotes_et_prolongation():
     assert cv.cote("Red", 0) == "attaque" and cv.cote("Red", 12) == "défense" and cv.cote("Blue", 12) == "attaque"
     assert cv.cote("Red", 24) != cv.cote("Red", 25)
+    mi = cv.mi_temps("Swiftplay")  # 4 rounds par mi-temps, jusqu'au 9e
+    assert [cv.cote("Red", n, mi) for n in (3, 4, 8)] == ["attaque", "défense", "défense"] and cv.type_achat(800, 4, mi) == "pistolet"
+    assert cv.mi_temps("Competitive") == 12
 
 
 def test_carte_des_morts():

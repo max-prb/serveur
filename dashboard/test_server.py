@@ -167,6 +167,63 @@ class T(unittest.TestCase):
         self.assertEqual((code, r["sortie"], r["code"]), (200, "salut\n", 3))
         self.assertEqual(self.post("/api/commande", {"commande": "echo x"}, cookie=False)[0], 401)
 
+    def test_commande_arretee_en_entier_et_sortie_pas_utf8(self):
+        sys.path.insert(0, str(HERE)); os.environ.setdefault("HL_PASS", "x")
+        import server
+        reponses = []
+        h = type("H", (), {"json": lambda s, d, code=200: reponses.append(d)})()
+        server.Handler.post_commande(h, {"commande": r"printf 'caf\351'"})
+        self.assertEqual(reponses[-1], {"code": 0, "sortie": "caf\ufffd"})
+        avant, server.DUREE_COMMANDE = server.DUREE_COMMANDE, 0.5
+        try:
+            server.Handler.post_commande(h, {"commande": "sleep 98.7; echo fin"})
+        finally:
+            server.DUREE_COMMANDE = avant
+        self.assertEqual(reponses[-1]["code"], -1)
+        time.sleep(0.2)
+        self.assertEqual(subprocess.run(["pgrep", "-f", "sleep 98[.]7"], capture_output=True).stdout, b"")  # rien ne continue en cachette
+
+    def test_telechargement_coupe_pas_annonce_termine(self):
+        sys.path.insert(0, str(HERE)); os.environ.setdefault("HL_PASS", "x")
+        import server
+        from http.client import IncompleteRead
+        class Flux(list):
+            __enter__ = lambda s: s
+            __exit__ = lambda s, *a: None
+        def coupe():
+            yield b'{"status":"pulling","total":100,"completed":42}'
+            raise IncompleteRead(b"")
+        vrai = server.ollama
+        try:
+            for flux, fin in ((Flux([b'{"status":"pulling","total":100,"completed":42}']), "erreur"), (coupe(), "erreur"),
+                              (Flux([b'{"status":"pulling"}', b'{"status":"success"}']), "terminé")):
+                if not isinstance(flux, Flux):
+                    flux = type("F", (), {"__enter__": lambda s, f=flux: f, "__exit__": lambda s, *a: None})()
+                server.ollama = lambda *a, **k: flux
+                server.telecharger("qwen")
+                self.assertTrue(server.TELECHARGEMENT["statut"].startswith(fin), server.TELECHARGEMENT)
+        finally:
+            server.ollama = vrai; server.TELECHARGEMENT.clear()
+
+    def test_connexion_muette_fermee_mais_pas_le_terminal(self):
+        sys.path.insert(0, str(HERE)); os.environ.setdefault("HL_PASS", "x")
+        import server
+        H = type("H", (server.Handler,), {"timeout": 0.5, "logged_in": lambda s: True})
+        ttyd, server.TTYD = server.TTYD, FAKE_TTYD
+        srv = server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            muette = socket.create_connection(srv.server_address, timeout=5)
+            term = socket.create_connection(srv.server_address, timeout=5)
+            term.sendall(b"GET /term/ws HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n")
+            self.assertIn(b"101", term.recv(4096))
+            self.assertEqual(muette.recv(1), b"")  # fermée par le serveur
+            time.sleep(0.7)
+            term.sendall(b"encore la"); self.assertEqual(term.recv(4096), b"encore la")
+            muette.close(); term.close()
+        finally:
+            srv.shutdown(); srv.server_close(); server.TTYD = ttyd
+
     def test_favoris(self):
         self.assertTrue(json.load(self.get("/api/favoris")))
         self.assertEqual(self.post("/api/reglages", {"favoris": [{"nom": "", "commande": "x"}]})[0], 400)

@@ -10,6 +10,7 @@ HOME_DIR="$(getent passwd "$USER_NAME" | cut -d: -f6)"
 CLES="$HOME_DIR/.ssh/authorized_keys"
 CONF=/etc/ssh/sshd_config.d/10-homelab.conf  # 10- : lu avant les autres fichiers, c'est lui qui compte
 
+ANCIENNE=$(cat "$CONF" 2>/dev/null || true)
 {
   echo "PermitRootLogin no"
   echo "MaxAuthTries 3"
@@ -18,7 +19,8 @@ CONF=/etc/ssh/sshd_config.d/10-homelab.conf  # 10- : lu avant les autres fichier
     echo "KbdInteractiveAuthentication no"
   fi
 } > "$CONF"
-sshd -t || { rm -f "$CONF"; echo "SSH refuse cette configuration : rien n'a changé."; exit 1; }
+mkdir -p /run/sshd  # absent tant que personne ne s'est connecté en SSH depuis le démarrage : « sshd -t » refuserait tout
+sshd -t || { if [ -n "$ANCIENNE" ]; then echo "$ANCIENNE" > "$CONF"; else rm -f "$CONF"; fi; echo "SSH refuse cette configuration : rien n'a changé."; exit 1; }
 systemctl reload ssh 2>/dev/null || true  # Ubuntu démarre sshd à chaque connexion : la config est relue de toute façon
 
 echo "==> SSH fermé au réseau de la maison (ouvert par Tailscale)"

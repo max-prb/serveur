@@ -637,13 +637,14 @@ async function action(id, act, btn) {
   btn.disabled = true; btn.textContent = '…';
   const r = await api('/api/service', {id, action: act}).catch(() => null);
   if (r && !r.ok) alert('Échec :\n' + r.sortie);
-  loadServices();
+  loadServices(true);
 }
 const boutons = s => s.etat === 'active'
   ? `<button class="btn sm" data-act="restart">Redémarrer</button><button class="btn sm" data-act="stop">Arrêter</button>`
   : `<button class="btn sm primary" data-act="start">Démarrer</button>`;
-async function loadServices() {
+async function loadServices(forcer) {
   try { services = await api('/api/services'); } catch { return; }
+  if (!forcer && $('svc-list').querySelector('pre')) return;  // un journal est ouvert : redessiner la liste le fermerait
   $('svc-list').innerHTML = services.map(s => `<div class="item" data-id="${s.id}">
       <span class="dot ${s.etat}"></span><div class="grow"><span class="nom">${esc(s.nom)}</span> <span class="small">· ${ETATS[s.etat] || s.etat}</span></div>
       <div class="row">${boutons(s)}<button class="btn sm" data-journal aria-expanded="false">Journal</button></div></div>`).join('');
@@ -844,7 +845,7 @@ function show() {
   const sec = $('view-' + vue);
   if (FRAMES[vue] && !sec.querySelector('iframe')) sec.insertAdjacentHTML('beforeend', `<iframe class="term" src="${FRAMES[vue][0]}" title="${FRAMES[vue][1]}" allow="clipboard-read; clipboard-write"></iframe>`);
   clearInterval(minuteur);
-  if (CHARGER[vue]) { CHARGER[vue](); if (RAFRAICHIR[vue]) minuteur = setInterval(CHARGER[vue], RAFRAICHIR[vue]); }
+  if (CHARGER[vue]) { CHARGER[vue](true); if (RAFRAICHIR[vue]) minuteur = setInterval(CHARGER[vue], RAFRAICHIR[vue]); }
   if (vue === 'accueil' && last) { cartesAccueil(last); drawChart(); }
   if (vue === 'ia' && last) gpusIA(last);
   window.scrollTo(0, 0);

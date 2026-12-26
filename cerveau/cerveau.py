@@ -84,9 +84,8 @@ Réponds en JSON : {{"pages": [{{"chemin": "personnes/jonathan", "titre": "Jonat
 def ranger(texte, origine, jour):
     """Ajoute à chaque page concernée les faits nouveaux tirés du texte. Renvoie le nombre de pages touchées.
     Lève une exception si le modèle ne répond pas en JSON valide (la source sera retentée la nuit suivante)."""
-    touchees = set()
+    resumes, ajouts = lire_index(), []
     for debut in range(0, len(texte), MORCEAU):
-        resumes = lire_index()
         index = "\n".join(f"{c} — {r}" for c, r in sorted(resumes.items())) or "(aucune)"
         rep = json.loads(llm([{"role": "system", "content": CONSIGNE.format(index=index, categories=", ".join(CATEGORIES))},
                               {"role": "user", "content": f"Source : {origine} ({jour})\n\n{texte[debut:debut + MORCEAU]}"}], True))
@@ -95,15 +94,16 @@ def ranger(texte, origine, jour):
             ajout = str(p.get("ajout", "")).strip()
             if not CHEMIN_OK.match(chemin + ".md") or not ajout:  # le modèle écrit des fichiers : rien hors des dossiers prévus
                 continue
-            f = CERVEAU / f"{chemin}.md"
-            if not f.exists():
-                f.write_text(f"# {str(p.get('titre') or chemin.split('/')[1]).strip()[:80]}\n", encoding="utf-8")
-            with f.open("a", encoding="utf-8") as sortie:
-                sortie.write(f"\n## {jour} · {origine}\n{ajout}\n")
             resumes[chemin] = " ".join(str(p.get("resume") or resumes.get(chemin, "")).split())[:200]
-            touchees.add(chemin)
-        ecrire_index(resumes)
-    return len(touchees)
+            ajouts.append((chemin, p.get("titre"), ajout))
+    for chemin, titre, ajout in ajouts:  # écrit seulement quand toute la source est lue : une source retentée ne laisse pas de doublons
+        f = CERVEAU / f"{chemin}.md"
+        if not f.exists():
+            f.write_text(f"# {str(titre or chemin.split('/')[1]).strip()[:80]}\n", encoding="utf-8")
+        with f.open("a", encoding="utf-8") as sortie:
+            sortie.write(f"\n## {jour} · {origine}\n{ajout}\n")
+    ecrire_index(resumes)
+    return len({c for c, _, _ in ajouts})
 
 
 def conversations_anna(deja):
@@ -150,13 +150,19 @@ def nuit(aujourdhui=None):
     for f in sorted((CERVEAU / "boite").glob("*")):
         if not f.is_file() or f.name.startswith("."):
             continue
+        source, i = f"{jour}-{f.stem}", 1
+        while (CERVEAU / "sources" / f"{source}.md").exists():  # note.md et note.txt le même jour : la 2e n'écrase pas la 1re
+            source, i = f"{jour}-{f.stem}-{i + 1}", i + 1
         try:
-            n = ranger(f.read_text(encoding="utf-8", errors="replace"), f"[[sources/{jour}-{f.stem}]]", jour)
+            brut = f.read_bytes()
+            if b"\0" in brut:
+                raise ValueError("pas un fichier texte (PDF, image ?) : dépose plutôt le texte")
+            n = ranger(brut.decode("utf-8", errors="replace"), f"[[sources/{source}]]", jour)
         except Exception as e:
             erreurs.append(f"{f.name} : {e}")
             continue
         (CERVEAU / "sources").mkdir(exist_ok=True)
-        shutil.move(f, CERVEAU / "sources" / f"{jour}-{f.stem}.md")  # la source brute reste, citée par les pages
+        shutil.move(f, CERVEAU / "sources" / f"{source}.md")  # la source brute reste, citée par les pages
         bilan.append(f"{f.name} : {n} pages")
 
     deja = etat["conversations"]

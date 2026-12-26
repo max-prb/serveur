@@ -12,18 +12,23 @@ ECHANGE_MS = 5000      # ta mort est « échangée » si un coéquipier tue ton 
 ISOLE = 2500           # unités de jeu (~25 m) : plus loin que ça, aucun coéquipier ne pouvait t'aider
 
 
-def type_achat(valeur, n_round):
-    if n_round in (0, 12):
+def mi_temps(mode):
+    """Rounds par mi-temps : on change de côté (et on repart au pistolet) après 12 rounds, après 4 en Swiftplay."""
+    return 4 if (mode or "").lower() == "swiftplay" else 12
+
+
+def type_achat(valeur, n_round, mi=12):
+    if n_round in (0, mi):
         return "pistolet"
     return next(nom for seuil, nom in ACHATS if valeur >= seuil)
 
 
-def cote(equipe, n_round):
-    """Rouge attaque en 1re mi-temps ; on change à la 13e manche, puis à chaque manche en prolongation."""
+def cote(equipe, n_round, mi=12):
+    """Rouge attaque en 1re mi-temps ; on change à la 13e manche (5e en Swiftplay), puis à chaque manche en prolongation."""
     attaque = equipe.lower() == "red"
     if n_round >= 24:
         attaque ^= (n_round - 24) % 2 == 0
-    elif n_round >= 12:
+    elif n_round >= mi:
         attaque = not attaque
     return "attaque" if attaque else "défense"
 
@@ -50,7 +55,7 @@ def analyser(match, puuid, callouts=()):
     joueurs = match["players"]["all_players"]
     moi = next(p for p in joueurs if p["puuid"] == puuid)
     equipe = moi["team"]
-    nb_rounds = len(match["rounds"])
+    nb_rounds, mi = len(match["rounds"]), mi_temps(meta["mode"])
     teams = match["teams"]
     nous, eux = teams[equipe.lower()], teams["blue" if equipe.lower() == "red" else "red"]
     taille = {}
@@ -67,10 +72,10 @@ def analyser(match, puuid, callouts=()):
         eco_equipe = [s["economy"]["loadout_value"] for s in stats  # tes coéquipiers seulement, pour comparer ton achat au leur
                       if s["player_team"] == equipe and s["player_puuid"] != puuid and s.get("economy")]
         moyenne_equipe = sum(eco_equipe) / len(eco_equipe) if eco_equipe else 0
-        info = {"n": n + 1, "cote": cote(equipe, n), "gagne": r["winning_team"] == equipe, "fin": r.get("end_type"),
-                "achat": type_achat(eco_moi.get("loadout_value", 0), n), "valeur": eco_moi.get("loadout_value", 0),
+        info = {"n": n + 1, "cote": cote(equipe, n, mi), "gagne": r["winning_team"] == equipe, "fin": r.get("end_type"),
+                "achat": type_achat(eco_moi.get("loadout_value", 0), n, mi), "valeur": eco_moi.get("loadout_value", 0),
                 "reste": eco_moi.get("remaining", 0), "arme": ((eco_moi.get("weapon") or {}).get("name")) or "?",
-                "achat_equipe": type_achat(moyenne_equipe, n), "valeur_equipe": round(moyenne_equipe),
+                "achat_equipe": type_achat(moyenne_equipe, n, mi), "valeur_equipe": round(moyenne_equipe),
                 "kills": 0, "mort": None}
         for i, k in enumerate(evenements):
             if k.get("killer_puuid") == puuid and k["victim_puuid"] != puuid:

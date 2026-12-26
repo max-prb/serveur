@@ -89,3 +89,21 @@ def test_chercher_sans_accents_et_par_nom_de_page(vault):
     trouves = [c for c, _ in cerveau.chercher("Qui est l'ingenieur Jonathan ?")]
     assert trouves[0] == "personnes/jonathan" and "projets/autre" not in trouves
     assert cerveau.extraits("xyzzy") == "Rien dans le cerveau sur ce sujet."
+
+
+def test_boite_rien_ecrase_et_pas_de_binaire(vault, monkeypatch):
+    faux_modele(monkeypatch, [])
+    for nom, contenu in (("note.md", b"premier"), ("note.txt", b"second"), ("scan.pdf", b"%PDF\0\1")):
+        (vault / "boite" / nom).write_bytes(contenu)
+    _, erreurs = cerveau.nuit(datetime.date(2026, 12, 8))
+    assert {f.read_text() for f in (vault / "sources").iterdir()} == {"premier", "second"}
+    assert len(erreurs) == 1 and (vault / "boite" / "scan.pdf").exists()  # le PDF n'est pas envoyé au modèle, ni renommé
+
+
+def test_source_retentee_sans_doublon(vault, monkeypatch):
+    reponses = [json.dumps({"pages": [{"chemin": "projets/lifebot", "ajout": "- un fait"}]}), "coupé"] * 2
+    monkeypatch.setattr(cerveau, "llm", lambda *a, **k: reponses.pop(0))
+    (vault / "boite" / "long.md").write_text("a" * (cerveau.MORCEAU + 1))  # lu en 2 fois, la 2e rate
+    for jour in (8, 9):
+        assert len(cerveau.nuit(datetime.date(2026, 12, jour))[1]) == 1
+    assert not (vault / "projets" / "lifebot.md").exists()

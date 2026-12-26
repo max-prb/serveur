@@ -25,7 +25,7 @@ base "$A/speedtest/config/database.sqlite" speedtest/database.sqlite
 for f in configuration.yaml automations.yaml scripts.yaml scenes.yaml secrets.yaml .storage; do copie "$A/home-assistant/config/$f" "home-assistant/$f"; done
 # Mondes Minecraft : enregistrement forcé puis pause des écritures pendant la copie (remises même en cas d'erreur)
 if docker ps -q -f name=^minecraft$ 2>/dev/null | grep -q .; then
-  docker exec minecraft rcon-cli save-off >/dev/null || true; trap 'docker exec minecraft rcon-cli save-on >/dev/null; rm -rf "$TMP"' EXIT
+  docker exec minecraft rcon-cli save-off >/dev/null || true; trap 'docker exec minecraft rcon-cli save-on >/dev/null 2>&1 || true; rm -rf "$TMP"' EXIT
   docker exec minecraft rcon-cli save-all flush >/dev/null || true  # une console pas prête ne doit pas empêcher la sauvegarde
 fi
 for f in world world_nether world_the_end whitelist.json ops.json server.properties; do copie "$A/minecraft/data/$f" "minecraft/$f"; done
@@ -51,10 +51,11 @@ ls -1t "$DEST"/*.tar.gz | tail -n +15 | xargs -r rm --
 CLE=/etc/homelab/cle-sauvegarde PC="$HOME_DIR/sauvegarde-pc"
 if [ -s "$CLE" ] && [ -d "$PC" ]; then
   # écrite sous un nom ignoré par Syncthing puis renommée : le PC ne reçoit jamais un fichier à moitié écrit
-  gpg --batch --yes --pinentry-mode loopback --passphrase-file "$CLE" --symmetric --cipher-algo AES256 \
-    -o "$PC/.en-cours.gpg" "$DEST/$(date +%F).tar.gz"
-  chown "$(stat -c %U "$PC"):" "$PC/.en-cours.gpg"
-  mv "$PC/.en-cours.gpg" "$PC/serveur.tar.gz.gpg"
+  # et avec les droits du compte : root suivrait un lien posé dans ce dossier et donnerait au compte n'importe quel fichier du système
+  U=$(stat -c %U "$PC")
+  gpg --batch --pinentry-mode loopback --passphrase-file "$CLE" --symmetric --cipher-algo AES256 \
+    -o - "$DEST/$(date +%F).tar.gz" | runuser -u "$U" -- sh -c 'rm -f "$1"; cat > "$1"' _ "$PC/.en-cours.gpg"
+  runuser -u "$U" -- mv "$PC/.en-cours.gpg" "$PC/serveur.tar.gz.gpg"
   echo "Copie chiffrée pour le PC : $PC/serveur.tar.gz.gpg"
 fi
 echo "Sauvegarde : $DEST/$(date +%F).tar.gz ($(du -h "$DEST/$(date +%F).tar.gz" | cut -f1))"

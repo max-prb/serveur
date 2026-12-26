@@ -1,8 +1,10 @@
 """Tests de l'appli Coach Valorant. Lancer : python3 -m pytest -q coach/ (ffmpeg nécessaire)."""
+import asyncio
 import io
 import subprocess
 import time
 
+import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
@@ -193,3 +195,48 @@ def test_video_refusee_si_disque_presque_plein(monkeypatch, tmp_path):
     rep = client.put(f"/api/valorant/{mid}/video", params={"nom": "partie.mp4", "fin": 0}, content=b"x" * 1000)
     assert rep.status_code == 507
     assert not list((tmp_path / "videos").iterdir())  # le début de la vidéo est effacé
+    monkeypatch.setattr(serveur, "LIBRE_MIN", 0)
+
+    class Coupee:
+        async def stream(self):
+            yield b"debut"
+            raise ConnectionError
+    with pytest.raises(ConnectionError):
+        asyncio.run(serveur.envoyer_video(mid, "partie.mp4", 0, Coupee()))
+    assert not list((tmp_path / "videos").iterdir())  # envoi coupé : pas de moitié de vidéo
+    (tmp_path / "videos" / "ancienne.mp4").write_bytes(b"x")
+    with serveur.VERROU:  # une analyse lit peut-être la vidéo d'avant : on ne l'efface pas
+        assert client.put(f"/api/valorant/{mid}/video", params={"nom": "partie.mp4", "fin": 0}, content=b"x").status_code == 409
+    assert (tmp_path / "videos" / "ancienne.mp4").exists()
+
+
+def test_partie_retentee_si_l_analyse_rate(monkeypatch, tmp_path):
+    monkeypatch.setattr(serveur, "DONNEES", tmp_path)
+    monkeypatch.setattr(serveur, "derniere_partie", lambda: {"metadata": {"matchid": "nouvelle"}})
+    faites = []
+    monkeypatch.setattr(serveur, "analyser_et_notifier", faites.append)
+    serveur.analyser_nouvelle()
+    assert faites == [] and (tmp_path / "derniere.txt").read_text() == "nouvelle"  # la 1re fois : pas de rapport sur une vieille partie
+    (tmp_path / "derniere.txt").write_text("avant")
+
+    def ratee(m):
+        raise RuntimeError("Ollama ne répond pas")
+    monkeypatch.setattr(serveur, "analyser_et_notifier", ratee)
+    with pytest.raises(RuntimeError):
+        serveur.analyser_nouvelle()
+    assert (tmp_path / "derniere.txt").read_text() == "avant"  # pas marquée vue
+    monkeypatch.setattr(serveur, "analyser_et_notifier", faites.append)
+    serveur.analyser_nouvelle(); serveur.analyser_nouvelle()
+    assert len(faites) == 1 and (tmp_path / "derniere.txt").read_text() == "nouvelle"
+
+
+def test_pannes_des_autres_services(monkeypatch, tmp_path):
+    monkeypatch.setattr(serveur, "DONNEES", tmp_path)
+    monkeypatch.setattr(serveur, "MODELE", "qwen")
+    monkeypatch.setattr(serveur, "OLLAMA", "http://127.0.0.1:1")
+    r = client.post("/api/discussion", json={"message": "salut"})
+    assert r.status_code == 400 and "Ollama ne répond pas" in r.json()["detail"]
+    monkeypatch.setattr(serveur.httpx, "get", lambda url, **k: serveur.httpx.Response(503, content=b"<html>", request=serveur.httpx.Request("GET", url)))
+    with pytest.raises(serveur.httpx.HTTPError):
+        serveur.minimap({"uuid": "u", "displayIcon": "https://x/y.png"})
+    assert not list((tmp_path / "minimaps").iterdir())  # la page d'erreur n'est pas gardée comme image

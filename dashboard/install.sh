@@ -23,7 +23,7 @@ while true; do
 done
 mkdir -p /etc/homelab
 ESC=${PW//\\/\\\\}; ESC=${ESC//\"/\\\"}
-printf 'HL_PASS="%s"\n' "$ESC" > /etc/homelab/env
+(umask 077; printf 'HL_PASS="%s"\n' "$ESC" > /etc/homelab/env)
 chmod 600 /etc/homelab/env
 
 echo "==> Fichiers"
@@ -77,7 +77,7 @@ DESK
 chown "$USER_NAME:" "$HOME_DIR/.config/autostart/tableau-de-bord.desktop"
 
 echo "==> Pare-feu : tableau de bord accessible seulement via Tailscale (et sur l'écran du serveur)"
-ufw allow OpenSSH
+[ -f /etc/ssh/sshd_config.d/10-homelab.conf ] || ufw allow OpenSSH  # déjà fermé par ssh.sh : ne pas le rouvrir au réseau de la maison
 ufw allow in on tailscale0
 ufw default deny incoming
 ufw --force enable

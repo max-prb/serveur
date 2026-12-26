@@ -7,6 +7,7 @@ A=/opt/homelab/apps
 ALERTE=/etc/homelab/alerte-applis
 echecs=""
 for d in "$A"/*/; do
+  [ -O "$d" ] || continue  # seulement les dossiers de root : ComfyUI est au compte, et ce script lance ce qu'il trouve en root
   n=$(basename "$d")
   ls "$d"*compose*.y*ml >/dev/null 2>&1 || continue
   cd "$d" || continue

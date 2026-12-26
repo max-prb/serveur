@@ -322,7 +322,7 @@ def minimap(carte):
     f = DONNEES / "minimaps" / f"{carte['uuid']}.png"
     if not f.exists():
         f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_bytes(httpx.get(carte["displayIcon"], timeout=30).content)
+        f.write_bytes(httpx.get(carte["displayIcon"], timeout=30).raise_for_status().content)  # une page d'erreur ne doit pas être gardée comme image
     return f.read_bytes()
 
 
@@ -332,10 +332,13 @@ def ollama_texte(modele, messages, longueur=900, garder=GARDER):
         raise RuntimeError("Aucun modèle choisi pour le coach (COACH_MODELE) : relance coach/install.sh.")
     corps = {"model": modele, "stream": False, "keep_alive": garder, "messages": messages,
              "options": {"temperature": 0.4, "num_ctx": 8192, "num_predict": longueur}}
-    caps = httpx.post(f"{OLLAMA}/api/show", json={"model": modele}, timeout=30).json().get("capabilities", [])
-    if "thinking" in caps:
-        corps["think"] = False
-    r = httpx.post(f"{OLLAMA}/api/chat", json=corps, timeout=900)
+    try:
+        caps = httpx.post(f"{OLLAMA}/api/show", json={"model": modele}, timeout=30).json().get("capabilities", [])
+        if "thinking" in caps:
+            corps["think"] = False
+        r = httpx.post(f"{OLLAMA}/api/chat", json=corps, timeout=900)
+    except httpx.HTTPError as e:
+        raise RuntimeError(f"Ollama ne répond pas (service arrêté ?) : {e}")
     if r.status_code != 200:
         raise RuntimeError(f"Ollama : {r.text[:300]}")
     texte = r.json()["message"]["content"]
@@ -436,24 +439,23 @@ def analyser_et_notifier(match, prevenir=True):
 def surveiller():
     """Toutes les 5 minutes : une nouvelle partie terminée ? → analyse et notification. La première fois, retient
     seulement la dernière partie (pas d'avalanche de rapports sur les anciennes)."""
-    vu = DONNEES / "derniere.txt"
-    while True:
-        try:
-            if reglages()["riot_id"] and cle_henrik():
-                synchroniser(tout=not historique()["complet"])  # la 1re fois : tout ton historique
-            if reglages()["riot_id"] and cle_henrik() and MODELE:
-                m = derniere_partie()
-                if m and (not vu.exists() or vu.read_text().strip() != m["metadata"]["matchid"]):
-                    premiere_fois = not vu.exists()
-                    DONNEES.mkdir(parents=True, exist_ok=True)
-                    vu.write_text(m["metadata"]["matchid"])
-                    if not premiere_fois:
-                        analyser_et_notifier(m)
-            prevenir_fin_de_session()
-            bilan_du_lundi()
-        except Exception as e:
-            logging.warning("Coach Valorant : %s", e)
+    pret = lambda: reglages()["riot_id"] and cle_henrik()
+    while True:  # chaque étape à part : une analyse ratée n'empêche pas les bilans
+        en_fond(lambda: pret() and synchroniser(tout=not historique()["complet"]))  # la 1re fois : tout ton historique
+        en_fond(lambda: pret() and MODELE and analyser_nouvelle())
+        en_fond(prevenir_fin_de_session)
+        en_fond(bilan_du_lundi)
         time.sleep(300)
+
+
+def analyser_nouvelle():
+    vu = DONNEES / "derniere.txt"
+    m = derniere_partie()
+    if m and (not vu.exists() or vu.read_text().strip() != m["metadata"]["matchid"]):
+        if vu.exists():
+            analyser_et_notifier(m)  # ratée (Ollama arrêté…) : la partie n'est pas marquée vue, elle est retentée 5 minutes après
+        DONNEES.mkdir(parents=True, exist_ok=True)
+        vu.write_text(m["metadata"]["matchid"])
 
 
 def prevenir_fin_de_session():
@@ -625,7 +627,7 @@ async def mot_de_passe(requete: Request, suite):
                     return JSONResponse({"detail": "Connecte-toi d'abord au tableau de bord."}, 401)
                 local = requete.url.hostname in ("localhost", "127.0.0.1")
                 return RedirectResponse("http://localhost:8080/login" if local or not CONNEXION else CONNEXION, 303)
-            SESSIONS[cookie] = time.time() + 600  # revérifié toutes les 10 min
+            SESSIONS[cookie] = time.time() + 60  # revérifié chaque minute : « Se déconnecter » du tableau de bord ferme aussi le coach
     return await suite(requete)
 
 
@@ -1006,17 +1008,22 @@ async def envoyer_video(mid: str, nom: str, fin: int, requete: Request):
     ext = Path(nom).suffix.lower()
     if ext not in {".mp4", ".mkv", ".mov", ".webm"}:
         raise HTTPException(400, "Envoie une vidéo MP4, MKV, MOV ou WEBM.")
+    if VERROU.locked():
+        raise HTTPException(409, "Une analyse est en cours : renvoie la vidéo quand elle est finie.")  # elle lit peut-être l'ancienne vidéo
     dossier = DONNEES / "videos"
     dossier.mkdir(parents=True, exist_ok=True)
     for ancienne in dossier.iterdir():
         ancienne.unlink()
     chemin = dossier / f"{mid}{ext}"
-    with open(chemin, "wb") as f:
-        async for morceau in requete.stream():
-            f.write(morceau)
-            if shutil.disk_usage(dossier).free < LIBRE_MIN:  # le disque plein ferait tomber tous les services du serveur
-                f.close(); chemin.unlink()
-                raise HTTPException(507, "Plus assez de place sur le serveur pour cette vidéo.")
+    try:
+        with open(chemin, "wb") as f:
+            async for morceau in requete.stream():
+                f.write(morceau)
+                if shutil.disk_usage(dossier).free < LIBRE_MIN:  # le disque plein ferait tomber tous les services du serveur
+                    raise HTTPException(507, "Plus assez de place sur le serveur pour cette vidéo.")
+    except BaseException:  # disque plein ou envoi coupé : une moitié de vidéo prendrait la place et fausserait l'analyse
+        chemin.unlink(missing_ok=True)
+        raise
     threading.Thread(target=analyse_video, args=(mid, chemin, Path(nom).name, fin), daemon=True).start()
     return {"ok": True}
 

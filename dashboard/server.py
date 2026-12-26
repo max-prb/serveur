@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Tableau de bord du serveur : mesures et historique, services, IA, processus, commandes, système,
 Wi-Fi, terminal web (/term/), bureau à distance (/bureau/) et alertes sur le téléphone."""
-import hashlib, hmac, json, os, pwd, re, secrets, shlex, shutil, socket, sqlite3, subprocess, threading, time
+import hashlib, hmac, json, os, pwd, re, secrets, shlex, shutil, signal, socket, sqlite3, subprocess, threading, time
 import urllib.request
+from http.client import HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -303,12 +304,13 @@ def age_sauvegarde():
 def surveiller():
     """Toutes les minutes : enregistre une mesure et envoie les alertes (au plus une fois toutes les 6 h chacune)."""
     envoyes = {}
-    if float(Path("/proc/uptime").read_text().split()[0]) < 600:
-        envoyer_alerte("Le serveur vient de démarrer.")
+    demarrage = float(Path("/proc/uptime").read_text().split()[0]) < 600
     cpu_percent("fond"); cpu_watts("fond")
     while True:
         time.sleep(60)
         try:
+            if demarrage:
+                demarrage = not envoyer_alerte("Le serveur vient de démarrer.")  # pas encore d'internet : réessayé à la minute suivante
             s = stats("fond")
             enregistrer(s)
             for cle, msg in alertes(s, etats_services()):
@@ -322,7 +324,7 @@ def surveiller():
 
 def admin(*args, timeout=60):
     try:
-        return subprocess.run([*ADMIN, *map(str, args)], capture_output=True, text=True, timeout=timeout)
+        return subprocess.run([*ADMIN, *map(str, args)], capture_output=True, text=True, errors="replace", timeout=timeout)
     except (OSError, subprocess.TimeoutExpired) as e:
         return subprocess.CompletedProcess(args, 1, "", str(e))
 
@@ -396,8 +398,10 @@ def telecharger(modele):
                     raise ValueError(d["error"])
                 TELECHARGEMENT.update(statut=d.get("status", ""),
                                       pourcent=round(100 * d["completed"] / d["total"]) if d.get("total") and d.get("completed") else TELECHARGEMENT["pourcent"])
+        if TELECHARGEMENT["statut"] != "success":  # dernier message d'Ollama ; absent s'il s'est arrêté en route
+            raise ValueError("téléchargement coupé, relance-le (il reprend où il en était)")
         TELECHARGEMENT.update(statut="terminé", pourcent=100)
-    except (OSError, ValueError) as e:
+    except (OSError, ValueError, HTTPException) as e:
         TELECHARGEMENT.update(statut=f"erreur : {e}")
 
 
@@ -604,10 +608,13 @@ PUBLICS = {"/manifest.webmanifest": "application/manifest+json", "/sw.js": "text
            "/icon-192.png": "image/png", "/icon-512.png": "image/png"}
 
 
+DUREE_COMMANDE = 120  # secondes, page Commandes
 _verrou_login = threading.Lock()  # un seul essai de mot de passe à la fois, même en parallèle
 
 
 class Handler(BaseHTTPRequestHandler):
+    timeout = 60  # un appareil qui disparaît sans prévenir ne garde pas un fil du serveur pour toujours
+
     def log_message(self, *a):
         pass
 
@@ -712,6 +719,7 @@ class Handler(BaseHTTPRequestHandler):
             up.close()
             return self.send(502, "Service indisponible (arrêté ?) : regarde la page Services.".encode())
         up.settimeout(None)
+        self.connection.settimeout(None)  # un terminal peut rester ouvert sans rien dire
         ws = self.headers.get("Upgrade", "").lower() == "websocket"
         lines = [f"{k}: {v}" for k, v in self.headers.items()
                  if k.lower() not in ("cookie", "authorization") and (ws or k.lower() != "connection")]
@@ -793,12 +801,15 @@ class Handler(BaseHTTPRequestHandler):
         cmd = d["commande"]
         if not isinstance(cmd, str) or not 0 < len(cmd) <= 2000:
             return self.send(400)
-        try:
-            r = subprocess.run(["bash", "-lc", cmd], capture_output=True, text=True, timeout=120, cwd=Path.home(),
-                               stdin=subprocess.DEVNULL)
-            self.json({"code": r.returncode, "sortie": (r.stdout + r.stderr)[-100000:]})
-        except subprocess.TimeoutExpired:
-            self.json({"code": -1, "sortie": "Arrêtée après 2 minutes : lance-la plutôt dans le Terminal."})
+        with subprocess.Popen(["bash", "-lc", cmd], stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL,
+                              text=True, errors="replace", cwd=Path.home(), start_new_session=True) as p:
+            try:
+                sortie, erreurs = p.communicate(timeout=DUREE_COMMANDE)
+                rep = {"code": p.returncode, "sortie": (sortie + erreurs)[-100000:]}
+            except subprocess.TimeoutExpired:
+                os.killpg(p.pid, signal.SIGKILL)  # bash et tout ce qu'il a lancé
+                rep = {"code": -1, "sortie": "Arrêtée après 2 minutes : lance-la plutôt dans le Terminal."}
+        self.json(rep)
 
     def post_tuer(self, d):
         pid = d["pid"]

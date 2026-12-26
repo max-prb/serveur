@@ -13,7 +13,7 @@ eco() {  # on = cartes graphiques limitées à 60 % et processeur sans turbo ; o
   nvidia-smi --query-gpu=index,power.min_limit,power.default_limit --format=csv,noheader,nounits 2>/dev/null |
   while IFS=', ' read -r i min def; do
     if [ "$1" = on ]; then lim=$(awk -v m="$min" -v d="$def" 'BEGIN{l=d*0.6; if (l<m) l=m; printf "%d", l}')
-    else lim=$(printf '%.0f' "$def"); fi
+    else lim=$(LC_ALL=C printf '%.0f' "$def"); fi  # LC_ALL=C : en français, bash attend « 200,00 » et refuse « 200.00 »
     nvidia-smi -i "$i" -pl "$lim" >/dev/null || echo "carte $i : limite non appliquée" >&2
   done
   [ -w /sys/devices/system/cpu/intel_pstate/no_turbo ] && echo "$([ "$1" = on ] && echo 1 || echo 0)" > /sys/devices/system/cpu/intel_pstate/no_turbo

@@ -32,7 +32,7 @@ copier() { mkdir -p "$A/$1"; cp "$SRC/$1/"* "$A/$1/"; }
 UID_USER=$(id -u "$USER_NAME"); GID_USER=$(id -g "$USER_NAME")
 mdp() { openssl rand -base64 18 | tr -d '/+=' | cut -c1-20; }
 # .env créé une seule fois (mots de passe gardés d'une installation à l'autre), lisible par root seulement
-env_une_fois() { local f="$A/$1/.env"; shift; [ -f "$f" ] || printf '%s\n' "$@" > "$f"; chmod 600 "$f"; }
+env_une_fois() { local f="$A/$1/.env"; shift; [ -f "$f" ] || (umask 077; printf '%s\n' "$@" > "$f"); chmod 600 "$f"; }
 NOUVEAUX_COMPTES=""
 demarrer() { (cd "$A/$1" && docker compose pull -q && docker compose up -d); }
 
@@ -239,6 +239,8 @@ UNIT
 [Unit]
 Description=Minecraft : une connexion relayée au conteneur
 After=docker.service
+# une connexion ratée (Minecraft démarre encore, robot qui scanne) est oubliée, au lieu de s'accumuler dans systemd
+CollectMode=inactive-or-failed
 
 [Service]
 StandardInput=socket
